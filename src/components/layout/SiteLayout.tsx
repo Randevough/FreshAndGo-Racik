@@ -1,25 +1,200 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRightIcon as ArrowUpRight } from '@phosphor-icons/react/dist/csr/ArrowUpRight'
+import { AnimatePresence, m } from 'framer-motion'
+import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { ListIcon as Menu } from '@phosphor-icons/react/dist/csr/List'
 import { BagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/Bag'
 import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useCart } from '../../store/cart'
-import { CONFIG, consultationUrl } from '../../data/config'
+import { useAuth } from '../../store/auth'
+import { CONFIG } from '../../data/config'
+import { MICRO_EASE, SPRING_PILL, SPRING_POP } from '../../lib/motion'
+import BrandSeal from '../BrandSeal'
+import AuthModal from '../auth/AuthModal'
+import DemoAccountSwitcher from '../auth/DemoAccountSwitcher'
 
-function Brand() { return <Link to="/" className="brand" aria-label="Grosir Parfum Eropa, beranda"><span className="brand-mark" aria-hidden="true">g</span><span>Grosir Parfum<br />Eropa</span></Link> }
-const links = [['/', 'Beranda'], ['/katalog', 'Katalog'], ['/promo', 'Promo']]
+const BASE_LINKS: Array<[string, string]> = [
+  ['/', 'Home'],
+  ['/katalog', 'Katalog'],
+  ['/scent-lab', 'Scent Lab'],
+  ['/community', 'Community'],
+  ['/scentpedia', 'Scentpedia'],
+  ['/orders', 'Pesanan'],
+]
+
 export default function SiteLayout() {
   const { count } = useCart()
+  const { currentUser } = useAuth()
   const [menu, setMenu] = useState(false)
   const { pathname, search } = useLocation()
-  useEffect(() => { setMenu(false); window.scrollTo({ top: 0 }); document.getElementById('main')?.focus({ preventScroll: true }) }, [pathname])
+
+  const navLinks =
+    currentUser?.role === 'admin'
+      ? [...BASE_LINKS, ['/admin', 'Admin'] as [string, string]]
+      : BASE_LINKS
+
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); document.getElementById('nav-toggle')?.focus() } }
+    setMenu(false)
+    window.scrollTo({ top: 0 })
+    document.getElementById('main')?.focus({ preventScroll: true })
+  }, [pathname])
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenu(false)
+        document.getElementById('nav-toggle')?.focus()
+      }
+    }
     if (menu) document.addEventListener('keydown', handleEscape)
     return () => document.removeEventListener('keydown', handleEscape)
   }, [menu])
-  useEffect(() => { if (pathname === '/' && window.location.hash === '#lokasi') document.getElementById('lokasi')?.scrollIntoView() }, [pathname])
-  useEffect(() => { const title = pathname === '/' ? 'Beranda' : pathname.startsWith('/produk') ? 'Detail aroma' : pathname === '/katalog' ? 'Katalog' : pathname === '/promo' ? 'Promo' : pathname === '/cart' ? 'Cart' : 'Admin'; document.title = `${title} | ${CONFIG.brand}` }, [pathname, search])
-  return <><a className="skip-link" href="#main">Lompat ke konten utama</a><header className="site-header"><div className="wrap header-inner"><Brand /><nav className="header-nav" aria-label="Navigasi utama">{links.map(([url, title]) => <NavLink key={url} to={url} end={url === '/'}>{title}</NavLink>)}</nav><div className="flex items-center gap-2 sm:gap-6"><Link className="cart-link" to="/cart" aria-label={`Cart, ${count} kemasan`}><ShoppingBag aria-hidden="true" size={19} /><span className="hidden sm:inline">Cart</span><span className="cart-count" data-empty={count === 0}>{count}</span></Link><button id="nav-toggle" className="mobile-menu" aria-label={menu ? 'Tutup menu' : 'Buka menu'} aria-expanded={menu} aria-controls="mobile-nav" onClick={() => setMenu(v => !v)}>{menu ? <X aria-hidden="true" size={21} /> : <Menu aria-hidden="true" size={21} />}</button></div></div>{menu && <nav id="mobile-nav" className="mobile-nav" aria-label="Navigasi mobile">{links.map(([url, title]) => <NavLink key={url} to={url} end={url === '/'} onClick={() => setMenu(false)}>{title}</NavLink>)}</nav>}</header><main id="main" tabIndex={-1} className="outline-none"><Outlet /></main><footer className="site-footer"><div className="wrap"><div className="footer-top"><div><Brand /><p>Pilihan parfum grosir untuk toko refill dan reseller</p></div><nav className="footer-links" aria-label="Navigasi footer"><h2 className="footer-label">Jelajahi</h2><Link to="/katalog">Katalog aroma</Link><Link to="/promo">Promo</Link><a href="/#lokasi">Lokasi toko</a></nav><div className="footer-contact"><h2>Diskusikan kebutuhan stokmu</h2><a href={consultationUrl} target="_blank" rel="noreferrer" className="btn btn-primary">Hubungi via WhatsApp <ArrowUpRight className="arrow-motion arrow-up-right" aria-hidden="true" size={15} /></a></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Grosir Parfum Eropa</span><Link to="/admin">Akses admin</Link></div></div></footer></>
+
+  useEffect(() => {
+    const titleMap: Record<string, string> = {
+      '/': 'Beranda',
+      '/katalog': 'Signature Collection',
+      '/catalog': 'Signature Collection',
+      '/scent-lab': 'Scent Lab',
+      '/community': 'Community Vault',
+      '/scentpedia': 'Scentpedia',
+      '/cart': 'Cart',
+      '/checkout': 'Checkout',
+      '/orders': 'Pesanan',
+      '/admin': 'Mini Admin',
+    }
+    const title = pathname.startsWith('/produk')
+      ? 'Detail Signature'
+      : titleMap[pathname] ?? 'Fresh & Go'
+    document.title = `${title} | ${CONFIG.brand}`
+  }, [pathname, search])
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Lompat ke konten utama
+      </a>
+      <header className="site-header">
+        <div className="wrap header-inner">
+          <Link to="/" aria-label="Fresh & Go Perfume, beranda" className="no-underline">
+            <BrandSeal size={38} />
+          </Link>
+
+          <nav className="header-nav" aria-label="Navigasi utama">
+            {navLinks.map(([url, title]) => {
+              const isActive =
+                url === '/'
+                  ? pathname === '/'
+                  : pathname === url || pathname.startsWith(`${url}/`)
+              return (
+                <Link
+                  key={url}
+                  to={url}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`header-nav-link ${isActive ? 'is-active' : ''}`}
+                >
+                  {isActive && (
+                    <m.span
+                      layoutId="fng-nav-pill"
+                      className="header-nav-pill"
+                      transition={SPRING_PILL}
+                    />
+                  )}
+                  <span>{title}</span>
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <DemoAccountSwitcher />
+            <Link className="cart-link" to="/cart" aria-label={`Cart, ${count} item`}>
+              <ShoppingBag aria-hidden="true" size={18} />
+              <span className="hidden md:inline">Cart</span>
+              <m.span
+                key={count}
+                className="cart-count"
+                data-empty={count === 0}
+                initial={{ scale: count > 0 ? 0.85 : 1 }}
+                animate={{ scale: count > 0 ? [1.22, 1] : 1 }}
+                transition={SPRING_POP}
+              >
+                {count}
+              </m.span>
+            </Link>
+            <button
+              id="nav-toggle"
+              className="mobile-menu"
+              aria-label={menu ? 'Tutup menu' : 'Buka menu'}
+              aria-expanded={menu}
+              aria-controls="mobile-nav"
+              onClick={() => setMenu((v) => !v)}
+            >
+              {menu ? <X aria-hidden="true" size={21} /> : <Menu aria-hidden="true" size={21} />}
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {menu && (
+            <m.nav
+              id="mobile-nav"
+              className="mobile-nav"
+              aria-label="Navigasi mobile"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: MICRO_EASE }}
+            >
+              {navLinks.map(([url, title]) => (
+                <NavLink key={url} to={url} end={url === '/'} onClick={() => setMenu(false)}>
+                  {title}
+                </NavLink>
+              ))}
+            </m.nav>
+          )}
+        </AnimatePresence>
+      </header>
+
+      <main id="main" tabIndex={-1} className="outline-none">
+        <Outlet />
+      </main>
+
+      <footer className="site-footer">
+        <div className="wrap">
+          <div className="footer-top">
+            <div>
+              <Link to="/" aria-label="Fresh & Go Perfume, beranda" className="no-underline">
+                <BrandSeal size={38} />
+              </Link>
+              <p>{CONFIG.tagline} Bespoke custom perfumery &amp; social fragrance vault.</p>
+            </div>
+            <nav className="footer-links" aria-label="Navigasi footer">
+              <h2 className="footer-label">Jelajahi</h2>
+              <Link to="/katalog">Signature Collection</Link>
+              <Link to="/scent-lab">Scent Lab</Link>
+              <Link to="/community">Community Vault</Link>
+              <Link to="/scentpedia">Scentpedia</Link>
+              <Link to="/orders">Pesanan</Link>
+            </nav>
+            <div className="footer-contact">
+              <h2>Siap racik parfum karaktermu sendiri?</h2>
+              <Link to="/scent-lab" className="btn btn-primary">
+                Buka Scent Lab{' '}
+                <ArrowRight className="arrow-motion arrow-right" aria-hidden="true" size={16} />
+              </Link>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <span>
+              © {new Date().getFullYear()} {CONFIG.brand}
+            </span>
+            <Link to="/admin">Mini Admin</Link>
+          </div>
+        </div>
+      </footer>
+
+      <AuthModal />
+    </>
+  )
 }

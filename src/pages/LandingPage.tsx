@@ -1,104 +1,311 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { m } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { ArrowUpRightIcon } from '@phosphor-icons/react/dist/csr/ArrowUpRight'
 import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
-import { ChatCircleIcon } from '@phosphor-icons/react/dist/csr/ChatCircle'
 import { FlaskIcon } from '@phosphor-icons/react/dist/csr/Flask'
-import { TagIcon } from '@phosphor-icons/react/dist/csr/Tag'
-import { StarIcon } from '@phosphor-icons/react/dist/csr/Star'
-import { useCatalog } from '../store/catalog'
-import { consultationUrl } from '../data/config'
-import { COLLECTIONS, matchesCollection } from '../lib/collections'
-import { useNow } from '../lib/useNow'
-import Locations from '../components/locations/Locations'
-import BusinessProcess from '../components/BusinessProcess'
-import BusinessSupport from '../components/BusinessSupport'
-
-// Preview-only testimonials and five-star ratings; replace with verified reviews before publication.
-const sampleReviews = [
-  { name: 'Rani · Pemilik toko refill', text: 'Pilihan ukuran dan harga mudah dibandingkan, jadi lebih cepat menyusun kebutuhan stok toko' },
-  { name: 'Dimas · Pembeli grosir', text: 'Bisa menggabungkan beberapa aroma dalam satu cart, lalu membahas semuanya bersama admin' },
-  { name: 'Nadia · Reseller', text: 'Detail karakter aroma membantu memilih produk sebelum bertanya lebih lanjut lewat WhatsApp' },
-]
-
-const collectionPhotos = {
-  viral: '/images/collections/33711974.jpg',
-  new: '/images/collections/30990129.jpg',
-  best: '/images/collections/7814722.jpg',
-  selection: '/images/collections/1653085.jpg',
-  promo: '/images/collections/9202849.jpg',
-}
+import { HeartIcon } from '@phosphor-icons/react/dist/csr/Heart'
+import { ShoppingBagIcon } from '@phosphor-icons/react/dist/csr/ShoppingBag'
+import { BookOpenTextIcon } from '@phosphor-icons/react/dist/csr/BookOpenText'
+import { useStoreData } from '../store/storeData'
+import { assetUrl } from '../lib/assets'
+import { MICRO_EASE } from '../lib/motion'
+import { calculateCustomPrice, formatRupiah, getNoteById } from '../lib/scentPricing'
+import ProductCard from '../components/ProductCard'
+import '../components/landing-fng.css'
 
 const heroSearchUrl = (value: string) => `/katalog?q=${encodeURIComponent(value.trim())}`
 
+const revealProps = {
+  initial: { opacity: 0, y: 14 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.2 },
+}
+
 export default function LandingPage() {
-  const { products, content } = useCatalog()
-  const now = useNow()
+  const { products, communityBlends, notes, promoCodes } = useStoreData()
   const [query, setQuery] = useState('')
-  const [reveal, setReveal] = useState(false)
-  const collectionSection = useRef<HTMLElement>(null)
   const navigate = useNavigate()
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) { setReveal(true); observer.disconnect() }
-    }, { threshold: 0.12 })
-    if (collectionSection.current) observer.observe(collectionSection.current)
-    return () => observer.disconnect()
-  }, [])
-  return <div className="landing-page">
-    <div className="hero-surface"><div className="wrap">
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <h1 id="hero-title">{content.heroTitle}</h1>
-          <p>{content.heroDescription}</p>
+
+  const topBlends = [...communityBlends]
+    .sort((a, b) => b.purchaseCount * 2 + b.likes - (a.purchaseCount * 2 + a.likes))
+    .slice(0, 3)
+
+  const featuredProducts = products.filter((p) => p.published).slice(0, 4)
+  const activePromos = promoCodes.filter((p) => p.active).slice(0, 3)
+
+  return (
+    <div className="landing-page">
+      <div className="hero-surface">
+        <div className="wrap">
+          <section className="hero" aria-labelledby="hero-title">
+            <div className="hero-copy">
+              <div className="fng-layer-strip" aria-label="3 layer aroma Fresh & Go">
+                <span className="fng-layer-pill is-top">Top · Fresh Aqua</span>
+                <span className="fng-layer-pill is-heart">Heart · Peony</span>
+                <span className="fng-layer-pill is-base">Base · Citrus Gold</span>
+              </div>
+              <h1 id="hero-title">Racik Wangimu, Siap Melangkah.</h1>
+              <p>
+                Ciptakan parfum 3-layer custom di Scent Lab, pilih racikan favorit komunitas di
+                Community Vault, atau bawa pulang koleksi Signature ready-to-wear.
+              </p>
+            </div>
+            <div className="hero-primary fng-hero-cta-group">
+              <Link to="/scent-lab" className="btn btn-primary">
+                <FlaskIcon size={18} aria-hidden="true" />
+                Racik di Scent Lab
+                <ArrowRightIcon className="arrow-motion arrow-right" size={18} aria-hidden="true" />
+              </Link>
+              <Link to="/katalog" className="btn btn-secondary">
+                Signature Collection
+              </Link>
+            </div>
+            <figure className="hero-media">
+              <img
+                src={assetUrl('images/hero_atelier.webp')}
+                alt="Atelier parfum Fresh & Go dengan botol dan bahan aromatik"
+                width="1200"
+                height="896"
+                fetchPriority="high"
+                decoding="async"
+              />
+              <figcaption className="hero-wholesale-badge">
+                <strong>Scent Lab 3-Layer</strong>
+                <span>Top · Middle · Base Notes auto-normalize 100%</span>
+              </figcaption>
+            </figure>
+            <div className="hero-engagement">
+              <p className="hero-rule">
+                Mulai Rp 106.500 · 18 bibit parfum pilihan (Essential, Artisan, Reserve)
+                <br />
+                Publish racikanmu &amp; dapatkan Creator Credit Rp 10.000 per botol terjual
+              </p>
+              <form
+                id="hero-search-form"
+                className="hero-search"
+                role="search"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  navigate(heroSearchUrl(query))
+                }}
+              >
+                <label htmlFor="hero-search" className="sr-only">
+                  Cari aroma di koleksi Signature
+                </label>
+                <input
+                  id="hero-search"
+                  type="search"
+                  placeholder="Cari aroma Signature, misalnya oud, melati, atau kopi"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <button aria-label="Cari aroma">
+                  <MagnifyingGlassIcon size={22} weight="bold" aria-hidden="true" />
+                </button>
+              </form>
+            </div>
+          </section>
         </div>
-        <Link to="/katalog" className="btn btn-primary hero-primary">Lihat katalog <ArrowRightIcon className="arrow-motion arrow-right" size={18} aria-hidden="true" /></Link>
-        <a href={consultationUrl} target="_blank" rel="noreferrer" className="hero-mobile-consultation btn">Konsultasi via WhatsApp <ChatCircleIcon size={18} aria-hidden="true" /></a>
-        <figure className="hero-media"><img src="/images/hero_atelier.jpg" alt="Botol dan bahan parfum" width="1200" height="896" fetchPriority="high" decoding="async" /><figcaption className="hero-wholesale-badge"><strong>Mulai 1 kg</strong><span>Gabungkan aroma sesuai kebutuhan tokomu</span></figcaption></figure>
-        <div className="hero-engagement">
-          <p className="hero-rule">Pembelian pertama mulai total 1 kg<br />Gabungkan aroma sesuai kebutuhan tokomu</p>
-          <form id="hero-search-form" className="hero-search" role="search" onSubmit={e => { e.preventDefault(); navigate(heroSearchUrl(query)) }}>
-            <label htmlFor="hero-search" className="sr-only">Cari aroma di katalog</label>
-            <input id="hero-search" type="search" placeholder="Cari aroma, misalnya oud atau melati" value={query} onChange={e => setQuery(e.target.value)} />
-            <button aria-label="Cari aroma"><MagnifyingGlassIcon size={22} weight="bold" aria-hidden="true" /></button>
-          </form>
-            <a href={consultationUrl} target="_blank" rel="noreferrer" className="hero-consultation">Konsultasi via WhatsApp <ChatCircleIcon size={18} aria-hidden="true" /></a>
-          </div>
-      </section>
-    </div></div>
-    <Locations />
-    <section ref={collectionSection} className="section collections-section" aria-labelledby="collections-title">
-      <div className="wrap">
-        <div className="section-head"><div><h2 id="collections-title">Temukan koleksi aromamu</h2><p>Jelajahi pilihan aroma untuk stok tokomu</p></div><Link to="/katalog" className="text-link">Semua aroma <ArrowUpRightIcon size={18} aria-hidden="true" /></Link></div>
-        <div className={`collection-grid ${reveal ? 'collection-revealed' : ''}`}>
-          {COLLECTIONS.map((collection, index) => {
-            const count = products.filter(product => matchesCollection(product, collection.key, now)).length
-            return <Link key={collection.key} to={`/katalog?collection=${collection.key}${collection.key === 'best' ? '&sort=best' : ''}`} className={`collection-card collection-${collection.key}`} style={{ '--stagger': `${index * 45}ms` } as React.CSSProperties}>
-              <div className="collection-photo"><img src={collectionPhotos[collection.key]} alt="" loading="lazy" decoding="async" width="900" height="1200" onError={event => { event.currentTarget.hidden = true }} /></div>
-              <div className="collection-content"><div className="collection-copy"><h3>{collection.title}</h3><p>{collection.description}</p></div>
-              <div className="collection-action"><span>{count > 0 ? `Lihat ${count} aroma` : 'Lihat koleksi'} <ArrowRightIcon size={18} aria-hidden="true" /></span></div></div>
+      </div>
+
+      {/* How Scent Lab Works */}
+      <section className="section fng-steps-band" aria-labelledby="how-it-works-title">
+        <div className="wrap">
+          <div className="section-head">
+            <div>
+              <h2 id="how-it-works-title">Cara kerja Scent Lab</h2>
+              <p>Dirancang simpel untuk pemula tanpa ribet menghitung mililiter secara manual.</p>
+            </div>
+            <Link to="/scent-lab" className="text-link">
+              Coba Scent Lab <ArrowUpRightIcon size={18} aria-hidden="true" />
             </Link>
-          })}
+          </div>
+          <div className="fng-steps-grid">
+            {[
+              {
+                num: '1',
+                title: 'Pilih 3-Layer Notes',
+                desc: 'Padukan 1 Top Note (opening), 1 Middle Note (karakter utama), dan 1 Base Note (penutup tahan lama) dari 18 bibit pilihan.',
+              },
+              {
+                num: '2',
+                title: 'Atur Rasio & Label Botol',
+                desc: 'Geser slider persentase yang otomatis terkunci di 100%, pilih ukuran 30/50/100 ml serta konsentrasi EDT, EDP, atau Extrait, lalu tulis nama di label botol.',
+              },
+              {
+                num: '3',
+                title: 'Pesan atau Publish ke Community',
+                desc: 'Checkout langsung atau bagikan ke Community Vault. Tiap kali orang lain membeli racikanmu, kamu dapat +Rp 10.000 Creator Credit.',
+              },
+            ].map((step, idx) => (
+              <m.article
+                key={step.num}
+                className="fng-step-card"
+                {...revealProps}
+                transition={{ duration: 0.24, delay: idx * 0.05, ease: MICRO_EASE }}
+              >
+                <span className="fng-step-num">{step.num}</span>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
+              </m.article>
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
-    <BusinessSupport />
-    <BusinessProcess />
-    <section className="section storefront-details" aria-labelledby="details-title"><div className="wrap">
-      <div className="section-head"><h2 id="details-title">Ketentuan pembelian grosir</h2></div>
-      <div className="purchase-details">
-        <div className="purchase-minimum"><h3>Minimum pembelian</h3><dl><div><dt>Pembelian pertama</dt><dd>1.000 <span>gr</span></dd></div><div><dt>Pembelian berikutnya</dt><dd>100 <span>gr</span></dd></div></dl><p>Bisa gabung beberapa aroma</p><p className="purchase-note">Status pembeli lama dikonfirmasi admin</p></div>
-        <div className="purchase-info">
-          <div className="purchase-info-row"><TagIcon size={28} weight="duotone" aria-hidden="true" /><div><h3>Harga sesuai ukuran</h3><p>Harga 35, 50, dan 100 gr ditampilkan terpisah di setiap produk</p><Link to="/katalog" className="purchase-link">Lihat harga di katalog <ArrowRightIcon size={18} aria-hidden="true" /></Link></div></div>
-          <div className="purchase-info-row"><FlaskIcon size={28} weight="duotone" aria-hidden="true" /><div><h3>Kenali karakter aroma</h3><p>Lihat karakter dan susunan aroma di detail produk sebelum memilih stok</p></div></div>
+      </section>
+
+      {/* Top Community Blends */}
+      <section className="section" aria-labelledby="community-highlight-title">
+        <div className="wrap">
+          <div className="section-head">
+            <div>
+              <h2 id="community-highlight-title">Top Community Blends</h2>
+              <p>Racikan paling populer dari para kreator — bisa 1-Click Buy atau Remix Formula.</p>
+            </div>
+            <Link to="/community" className="text-link">
+              Jelajahi Community Vault <ArrowUpRightIcon size={18} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="fng-community-grid">
+            {topBlends.map((blend, idx) => {
+              const topNote = getNoteById(notes, blend.composition.top.noteId)
+              const midNote = getNoteById(notes, blend.composition.middle.noteId)
+              const baseNote = getNoteById(notes, blend.composition.base.noteId)
+              const price = calculateCustomPrice({
+                bottleSizeMl: blend.recommendedSize,
+                concentration: blend.recommendedConcentration,
+                composition: blend.composition,
+                notes,
+              }).finalPrice
+
+              return (
+                <m.article
+                  key={blend.id}
+                  className="fng-blend-preview"
+                  {...revealProps}
+                  transition={{ duration: 0.24, delay: idx * 0.05, ease: MICRO_EASE }}
+                >
+                  <div className="fng-blend-meta">
+                    <span>{blend.creatorHandle}</span>
+                    <span className="fng-badge fng-badge-accent">{blend.occasion}</span>
+                  </div>
+                  <h3 className="text-xl">{blend.name}</h3>
+                  <div className="fng-ratio-bar" aria-label="Proporsi 3 layer aroma">
+                    <div
+                      style={{
+                        width: `${blend.composition.top.pct}%`,
+                        backgroundColor: topNote?.colorHex ?? 'var(--color-fresh)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        width: `${blend.composition.middle.pct}%`,
+                        backgroundColor: midNote?.colorHex ?? 'var(--color-peony)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        width: `${blend.composition.base.pct}%`,
+                        backgroundColor: baseNote?.colorHex ?? 'var(--color-gold)',
+                      }}
+                    />
+                  </div>
+                  <div className="fng-note-chips">
+                    <span className="fng-note-chip">
+                      {blend.composition.top.pct}% {topNote?.name ?? blend.composition.top.noteId}
+                    </span>
+                    <span className="fng-note-chip">
+                      {blend.composition.middle.pct}%{' '}
+                      {midNote?.name ?? blend.composition.middle.noteId}
+                    </span>
+                    <span className="fng-note-chip">
+                      {blend.composition.base.pct}% {baseNote?.name ?? blend.composition.base.noteId}
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted line-clamp-2">{blend.description}</p>
+                  <div className="fng-blend-foot">
+                    <div>
+                      <strong className="block">{formatRupiah(price)}</strong>
+                      <span className="text-xs text-muted">
+                        {blend.recommendedSize} ml · {blend.recommendedConcentration}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-muted">
+                      <span className="inline-flex items-center gap-1">
+                        <HeartIcon size={14} aria-hidden="true" /> {blend.likes}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <ShoppingBagIcon size={14} aria-hidden="true" /> {blend.purchaseCount}×
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-1">
+                    <Link to="/community" className="btn btn-primary flex-1">
+                      Lihat di Vault
+                    </Link>
+                    <Link
+                      to={`/scent-lab?remix=${blend.id}`}
+                      className="btn btn-secondary flex-1"
+                    >
+                      Remix
+                    </Link>
+                  </div>
+                </m.article>
+              )
+            })}
+          </div>
         </div>
-      </div>
-    </div></section>
-    <section className="section testimonial-section" aria-labelledby="testimonials-title"><div className="wrap">
-      <div className="section-head"><div><h2 id="testimonials-title">Cerita dari pelanggan</h2></div></div>
-      <div className="testimonial-grid">{(content.testimonial ? [{ name: 'Pelanggan toko', text: content.testimonial }] : sampleReviews).map(review => <figure className="testimonial-card" key={review.name}>{!content.testimonial && <div className="testimonial-stars" role="img" aria-label="5 dari 5 bintang">{Array.from({ length: 5 }, (_, index) => <StarIcon key={index} size={20} weight="fill" aria-hidden="true" />)}</div>}<blockquote>{review.text}</blockquote><figcaption><span className="review-initial" aria-hidden="true">{review.name.charAt(0)}</span><span><strong>{review.name.split(" · ")[0]}</strong>{review.name.includes(" · ") && <span className="review-role">{review.name.split(" · ").slice(1).join(" · ")}</span>}</span></figcaption></figure>)}</div>
-    </div></section>
-  </div>
+      </section>
+
+      {/* Signature Collection Preview */}
+      <section className="section" aria-labelledby="signature-preview-title">
+        <div className="wrap">
+          <div className="section-head">
+            <div>
+              <h2 id="signature-preview-title">Signature Collection</h2>
+              <p>Parfum ready-to-wear kurasi Fresh &amp; Go dalam botol 30 ml, 50 ml, dan 100 ml.</p>
+            </div>
+            <Link to="/katalog" className="text-link">
+              Lihat semua 12 aroma <ArrowUpRightIcon size={18} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="product-grid">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Promo & Scentpedia Banner */}
+      <section className="section fng-promo-strip" aria-labelledby="promo-strip-title">
+        <div className="wrap">
+          <div className="section-head">
+            <div>
+              <h2 id="promo-strip-title">Promo aktif &amp; belajar aroma di Scentpedia</h2>
+              <p>Gunakan kode promo di Checkout atau pelajari 18 notes parfum sebelum meracik.</p>
+            </div>
+            <Link to="/scentpedia" className="btn btn-secondary">
+              <BookOpenTextIcon size={18} aria-hidden="true" />
+              Buka Scentpedia
+            </Link>
+          </div>
+          <div className="fng-promo-grid">
+            {activePromos.map((promo, idx) => (
+              <m.article
+                key={promo.code}
+                className="fng-promo-card"
+                {...revealProps}
+                transition={{ duration: 0.24, delay: idx * 0.05, ease: MICRO_EASE }}
+              >
+                <span className="fng-promo-code">{promo.code}</span>
+                <p className="text-sm text-muted">{promo.description}</p>
+              </m.article>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
 }

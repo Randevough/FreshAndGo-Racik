@@ -1,0 +1,208 @@
+.fng-steps-band {
+  background: var(--color-surface-muted);
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.fng-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.fng-step-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.fng-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-size: var(--type-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fng-step-card h3 {
+  font-size: var(--type-h3);
+}
+
+.fng-step-card p {
+  font-size: var(--type-small);
+  color: var(--color-muted);
+}
+
+.fng-community-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.fng-blend-preview {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  transition: transform 180ms var(--motion-ease), border-color 180ms var(--motion-ease);
+}
+
+@media (hover: hover) {
+  .fng-blend-preview:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-ink);
+  }
+}
+
+.fng-blend-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--type-caption);
+  color: var(--color-muted);
+}
+
+.fng-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-strong);
+}
+
+.fng-badge-accent {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-ink);
+}
+
+.fng-ratio-bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  gap: 2px;
+}
+
+.fng-note-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fng-note-chip {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fng-blend-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.fng-promo-strip {
+  background: var(--color-surface-muted);
+  border-top: 1px solid var(--color-line);
+}
+
+.fng-promo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.fng-promo-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fng-promo-code {
+  display: inline-block;
+  width: fit-content;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--type-small);
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.fng-hero-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.fng-layer-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--space-4);
+}
+
+.fng-layer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.fng-layer-pill.is-top {
+  background: var(--color-fresh-soft);
+  color: var(--color-fresh-ink);
+}
+
+.fng-layer-pill.is-heart {
+  background: var(--color-peony-soft);
+  color: var(--color-peony-ink);
+}
+
+.fng-layer-pill.is-base {
+  background: var(--color-gold-soft);
+  color: var(--color-gold-ink);
+}
+
+@media (max-width: 960px) {
+  .fng-steps-grid,
+  .fng-community-grid,
+  .fng-promo-grid {
+    grid-template-columns: 1fr;
+  }
+}

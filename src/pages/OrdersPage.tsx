@@ -1,0 +1,381 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowsClockwiseIcon as ReorderIcon } from '@phosphor-icons/react/dist/csr/ArrowsClockwise'
+import { FlaskIcon as Flask } from '@phosphor-icons/react/dist/csr/Flask'
+import { formatRupiah } from '../lib/scentPricing'
+import { useAuth } from '../store/auth'
+import { useCart } from '../store/cart'
+import { ORDER_STATUS_FLOW, useStoreData } from '../store/storeData'
+import { Button, EmptyState } from '../components/ui'
+import type { UnifiedCartItem } from '../types'
+import '../components/checkout/checkout.css'
+import '../components/scent-lab/scent-lab.css'
+import '../components/community/community.css'
+
+type ProfileTab = 'orders' | 'saved' | 'published'
+
+export default function OrdersPage() {
+  const { currentUser, openAuthModal } = useAuth()
+  const { orders, communityBlends, notes } = useStoreData()
+  const { addCartItem } = useCart()
+  const [tab, setTab] = useState<ProfileTab>('orders')
+  const [toast, setToast] = useState<string | null>(null)
+
+  const myOrders = useMemo(
+    () =>
+      currentUser
+        ? orders
+            .filter((o) => o.userId === currentUser.id)
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        : [],
+    [orders, currentUser],
+  )
+
+  const myPublishedBlends = useMemo(
+    () => (currentUser ? communityBlends.filter((b) => b.creatorId === currentUser.id) : []),
+    [communityBlends, currentUser],
+  )
+
+  const savedCommunityBlends = useMemo(() => {
+    if (!currentUser) return []
+    return currentUser.savedFormulaIds
+      .map((id) => communityBlends.find((b) => b.id === id))
+      .filter((b): b is NonNullable<typeof b> => Boolean(b))
+  }, [currentUser, communityBlends])
+
+  const savedCustomFormulas = currentUser?.savedFormulas ?? []
+
+  if (!currentUser) {
+    return (
+      <section className="wrap page-section">
+        <EmptyState title="Masuk untuk melihat Akun & Pesanan">
+          <p className="mb-6 text-muted">
+            Lacak progres racikan Lab, lihat saldo Creator Credit, dan buka formula tersimpanmu.
+          </p>
+          <Button
+            type="button"
+            onClick={() => openAuthModal('Masuk untuk membuka halaman Akun & Pesanan.')}
+          >
+            Login / Switch Demo Account
+          </Button>
+        </EmptyState>
+      </section>
+    )
+  }
+
+  const noteName = (id: string) => notes.find((n) => n.id === id)?.name ?? id
+
+  const handleReorderItem = (item: UnifiedCartItem) => {
+    const { cartItemId: _ignore, ...rest } = item
+    addCartItem({ ...rest, quantity: 1 })
+    setToast(`"${item.name}" (${item.sizeMl} ml ${item.concentration}) ditambahkan lagi ke Cart.`)
+  }
+
+  const totalSavedCount = savedCustomFormulas.length + savedCommunityBlends.length
+
+  return (
+    <section className="wrap page-section grid gap-6">
+      <div className="section-head" style={{ marginBottom: 0 }}>
+        <div>
+          <h1>Akun &amp; Pesanan</h1>
+          <p>
+            {currentUser.name} ({currentUser.handle}) · Role:{' '}
+            <strong className="uppercase">{currentUser.role}</strong>
+          </p>
+        </div>
+        <div
+          className="px-4 py-3 rounded-xl border bg-surface flex flex-col items-end"
+          style={{ borderColor: 'var(--color-line)' }}
+        >
+          <span className="text-xs text-muted">Saldo Creator Credit</span>
+          <strong className="text-2xl">{formatRupiah(currentUser.creatorCredit)}</strong>
+        </div>
+      </div>
+
+      {toast && (
+        <div className="scent-lab-toast is-success" role="status" aria-live="polite">
+          <span>{toast}</span>
+          <div className="flex items-center gap-3">
+            <Link to="/cart" className="text-link">
+              Lihat Cart
+            </Link>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              style={{ minHeight: 32, padding: '4px 8px' }}
+              onClick={() => setToast(null)}
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="community-tabs" role="tablist" aria-label="Menu akun dan pesanan">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'orders'}
+          className="community-tab"
+          onClick={() => setTab('orders')}
+        >
+          Riwayat Pesanan ({myOrders.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'saved'}
+          className="community-tab"
+          onClick={() => setTab('saved')}
+        >
+          Saved Formulas ({totalSavedCount})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'published'}
+          className="community-tab"
+          onClick={() => setTab('published')}
+        >
+          Racikan Dipublikasikan ({myPublishedBlends.length})
+        </button>
+      </div>
+
+      {tab === 'orders' && (
+        <div className="grid gap-4">
+          {myOrders.length === 0 ? (
+            <EmptyState title="Belum ada pesanan">
+              <p className="mb-6 text-muted">
+                Pesanan yang sudah dibayar akan muncul di sini lengkap dengan pelacakan Lab.
+              </p>
+              <Link to="/scent-lab" className="btn btn-primary">
+                Mulai Racik di Scent Lab
+              </Link>
+            </EmptyState>
+          ) : (
+            myOrders.map((order) => {
+              const currentStepIdx = ORDER_STATUS_FLOW.indexOf(order.status)
+              return (
+                <article
+                  key={order.orderId}
+                  className="checkout-card"
+                  aria-label={`Pesanan ${order.orderId}`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-lg">{order.orderId}</strong>
+                        <span className="blend-badge is-accent">{order.status}</span>
+                      </div>
+                      <p className="text-xs text-muted mt-1">
+                        {new Date(order.createdAt).toLocaleString('id-ID')} · {order.paymentMethod}{' '}
+                        · {order.shippingOption.courier}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs text-muted block">Grand Total</span>
+                      <strong className="text-lg">{formatRupiah(order.grandTotal)}</strong>
+                    </div>
+                  </div>
+
+                  {/* 5-step Lab Tracking Stepper */}
+                  <div className="order-stepper" aria-label="Progres pesanan Lab">
+                    {ORDER_STATUS_FLOW.map((step, idx) => {
+                      const cls =
+                        idx < currentStepIdx
+                          ? 'is-done'
+                          : idx === currentStepIdx
+                            ? 'is-active'
+                            : ''
+                      return (
+                        <div className={`order-step ${cls}`} key={step}>
+                          <div className="order-step-bar" />
+                          <span>{step}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {/* Item breakdown + Reorder */}
+                  <div
+                    className="grid gap-3 pt-3"
+                    style={{ borderTop: '1px solid var(--color-line)' }}
+                  >
+                    {order.items.map((item) => (
+                      <div
+                        key={item.cartItemId}
+                        className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg"
+                        style={{ background: 'var(--color-paper)' }}
+                      >
+                        <div className="grid gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="text-sm">
+                              {item.name} × {item.quantity}
+                            </strong>
+                            <span className="text-xs text-muted">
+                              {item.sizeMl} ml · {item.concentration}
+                            </span>
+                            {item.creatorHandle && (
+                              <span className="text-xs text-muted">by {item.creatorHandle}</span>
+                            )}
+                          </div>
+                          {item.composition && (
+                            <span className="text-xs text-muted">
+                              {item.composition.top.pct}% {item.composition.top.name} ·{' '}
+                              {item.composition.middle.pct}% {item.composition.middle.name} ·{' '}
+                              {item.composition.base.pct}% {item.composition.base.name}
+                            </span>
+                          )}
+                          <span className="text-xs font-semibold">
+                            {formatRupiah(item.unitPrice * item.quantity)}
+                          </span>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          style={{ minHeight: 38, padding: '6px 12px' }}
+                          onClick={() => handleReorderItem(item)}
+                        >
+                          <ReorderIcon size={14} aria-hidden="true" /> Reorder Formula
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-4 text-xs text-muted">
+                    <span>Subtotal: {formatRupiah(order.subtotal)}</span>
+                    <span>Ongkir: {formatRupiah(order.shippingCost)}</span>
+                    {order.promoCode && (
+                      <span>
+                        Promo {order.promoCode}: -{formatRupiah(order.promoDiscount)}
+                      </span>
+                    )}
+                    {order.creatorCreditUsed > 0 && (
+                      <span>Creator Credit: -{formatRupiah(order.creatorCreditUsed)}</span>
+                    )}
+                  </div>
+                </article>
+              )
+            })
+          )}
+        </div>
+      )}
+
+      {tab === 'saved' && (
+        <div className="grid gap-4">
+          {totalSavedCount === 0 ? (
+            <EmptyState title="Belum ada formula tersimpan">
+              <p className="mb-6 text-muted">
+                Klik tombol &ldquo;Simpan Formula&rdquo; di Scent Lab untuk menyimpan eksperimen
+                aromamu.
+              </p>
+              <Link to="/scent-lab" className="btn btn-primary">
+                Buka Scent Lab
+              </Link>
+            </EmptyState>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-4">
+              {savedCustomFormulas.map((formula) => (
+                <article key={formula.id} className="checkout-card">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="blend-badge is-accent">Custom Draft</span>
+                      <h2 className="mt-2">{formula.name}</h2>
+                      <p className="text-xs text-muted">
+                        {formula.sizeMl} ml · {formula.concentration}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted">
+                    {formula.composition.top.pct}% {noteName(formula.composition.top.noteId)} ·{' '}
+                    {formula.composition.middle.pct}% {noteName(formula.composition.middle.noteId)}{' '}
+                    · {formula.composition.base.pct}% {noteName(formula.composition.base.noteId)}
+                  </p>
+                  <Link
+                    to={`/scent-lab?saved=${formula.id}`}
+                    className="btn btn-secondary"
+                    style={{ justifySelf: 'start' }}
+                  >
+                    <Flask size={15} aria-hidden="true" /> Buka di Scent Lab
+                  </Link>
+                </article>
+              ))}
+
+              {savedCommunityBlends.map((blend) => (
+                <article key={blend.id} className="checkout-card">
+                  <div>
+                    <span className="blend-badge">Community Saved</span>
+                    <h2 className="mt-2">{blend.name}</h2>
+                    <p className="text-xs text-muted">
+                      oleh {blend.creatorHandle} · {blend.recommendedSize} ml{' '}
+                      {blend.recommendedConcentration}
+                    </p>
+                  </div>
+                  <p className="text-xs text-muted">
+                    {blend.composition.top.pct}% {noteName(blend.composition.top.noteId)} ·{' '}
+                    {blend.composition.middle.pct}% {noteName(blend.composition.middle.noteId)} ·{' '}
+                    {blend.composition.base.pct}% {noteName(blend.composition.base.noteId)}
+                  </p>
+                  <Link
+                    to={`/scent-lab?remix=${blend.id}`}
+                    className="btn btn-secondary"
+                    style={{ justifySelf: 'start' }}
+                  >
+                    <Flask size={15} aria-hidden="true" /> Buka di Scent Lab
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'published' && (
+        <div className="grid gap-4">
+          {myPublishedBlends.length === 0 ? (
+            <EmptyState title="Belum ada racikan dipublikasikan">
+              <p className="mb-6 text-muted">
+                Publikasikan racikanmu di Scent Lab dan dapatkan +Rp 10.000 Creator Credit setiap
+                botol yang dibeli pengguna lain.
+              </p>
+              <Link to="/scent-lab" className="btn btn-primary">
+                Racik &amp; Publikasikan
+              </Link>
+            </EmptyState>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-4">
+              {myPublishedBlends.map((blend) => (
+                <article key={blend.id} className="checkout-card">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="blend-badge is-accent">{blend.occasion}</span>
+                      <h2 className="mt-2">{blend.name}</h2>
+                      <p className="text-xs text-muted">
+                        {blend.recommendedSize} ml · {blend.recommendedConcentration} ·{' '}
+                        {blend.dominantFamily}
+                      </p>
+                    </div>
+                    <div className="text-right text-xs text-muted">
+                      <div>Likes: {blend.likes}</div>
+                      <div>Dibeli: {blend.purchaseCount}×</div>
+                    </div>
+                  </div>
+                  <p className="text-sm text-muted">{blend.description}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link to="/community?tab=mine" className="btn btn-secondary">
+                      Lihat di Community Vault
+                    </Link>
+                    <Link to={`/scent-lab?remix=${blend.id}`} className="btn btn-ghost">
+                      Remix
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}

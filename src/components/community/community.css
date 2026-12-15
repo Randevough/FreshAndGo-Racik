@@ -1,0 +1,210 @@
+.community-page { display: grid; gap: var(--space-6); }
+.community-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+.community-head p { color: var(--color-muted); max-width: 58ch; margin-top: var(--space-2); }
+
+.community-tabs {
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-line);
+}
+
+.community-tab {
+  position: relative;
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+  transition: color 180ms var(--motion-ease);
+  z-index: 1;
+}
+
+.community-tab[aria-selected='true'] {
+  color: #FFFFFF;
+  font-weight: var(--weight-strong);
+}
+
+.community-tab-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  z-index: -1;
+}
+
+.community-filters {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.community-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.community-filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-muted); margin-right: 4px; }
+
+.filter-chip {
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-medium);
+  color: var(--color-ink);
+  transition: background 180ms var(--motion-ease), border-color 180ms var(--motion-ease);
+}
+
+.filter-chip[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #FFFFFF;
+}
+
+.community-meta-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--type-small); color: var(--color-muted); }
+.community-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+
+/* Lab Formula Ticket BlendCard */
+.blend-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  transition: border-color 180ms var(--motion-ease), transform 180ms var(--motion-ease);
+}
+
+@media (hover: hover) {
+  .blend-card:hover {
+    border-color: var(--color-ink);
+    transform: translateY(-2px);
+  }
+}
+
+.blend-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.blend-card-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.blend-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
+}
+
+.blend-badge.is-accent { background: var(--color-gold-soft); color: var(--color-gold-ink); }
+.blend-badge.is-fresh { background: var(--color-fresh-soft); color: var(--color-fresh-ink); }
+.blend-badge.is-remix { background: var(--color-peony-soft); color: var(--color-peony-ink); }
+.blend-badge.is-danger { background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface)); color: var(--color-danger); }
+
+.blend-card-title { font-size: var(--type-h3); line-height: 1.25; }
+.blend-card-creator { font-size: var(--type-caption); color: var(--color-muted); margin-top: 2px; }
+
+.blend-ratio-bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  border: 1px solid rgba(17, 18, 16, 0.08);
+  gap: 2px;
+}
+
+.blend-note-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.blend-note-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  font-size: 11px;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.blend-note-chip.is-out {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-line));
+  color: var(--color-danger);
+  text-decoration: line-through;
+  opacity: 0.72;
+}
+
+.blend-card-desc {
+  font-size: var(--type-small);
+  color: var(--color-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.blend-card-social {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-line);
+  font-size: var(--type-caption);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.blend-like-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--type-caption);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.blend-like-btn[aria-pressed='true'] {
+  background: var(--color-peony-soft);
+  border-color: var(--color-peony);
+  color: var(--color-peony-ink);
+}
+
+.like-wedge-burst {
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--color-peony);
+  pointer-events: none;
+}
+
+.blend-card-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: auto; }
+.blend-card-price-row strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.blend-card-price-row span { font-size: var(--type-caption); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.blend-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@media (max-width: 1024px) { .community-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .community-grid { grid-template-columns: 1fr; } }

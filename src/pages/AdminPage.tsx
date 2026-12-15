@@ -1,77 +1,379 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react/dist/csr/ArrowLeft'
-import { ArrowUpRightIcon as ArrowUpRight } from '@phosphor-icons/react/dist/csr/ArrowUpRight'
-import { EyeIcon as Eye } from '@phosphor-icons/react/dist/csr/Eye'
-import { EyeSlashIcon as EyeOff } from '@phosphor-icons/react/dist/csr/EyeSlash'
-import { PencilSimpleIcon as Pencil } from '@phosphor-icons/react/dist/csr/PencilSimple'
-import { PlusIcon as Plus } from '@phosphor-icons/react/dist/csr/Plus'
-import { TrashIcon as Trash2 } from '@phosphor-icons/react/dist/csr/Trash'
-import { useCatalog } from '../store/catalog'
-import { Button, Field, ProductImage } from '../components/ui'
-import { formatPrice } from '../lib/pricing'
-import type { Branch, Product } from '../types'
+import { ArrowCounterClockwiseIcon as ResetIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise'
+import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
+import { useAuth } from '../store/auth'
+import { ORDER_STATUS_FLOW, useStoreData } from '../store/storeData'
+import { formatRupiah } from '../lib/scentPricing'
+import { Button, EmptyState, Field } from '../components/ui'
+import type { OrderStatus, PromoCode } from '../types'
 import '../components/admin/admin.css'
 
-const blankProduct = (): Product => ({ id: crypto.randomUUID(), slug: '', name: '', brand: '', gender: 'Unisex', badges: [], desc: '', notes: { top: '', middle: '', base: '' }, accords: [], colors: ['#aaa785', '#77745c'], variants: [35, 50, 100].map(grams => ({ id: `${grams}gr`, grams, price: 0, available: true })), published: true, createdAt: new Date().toISOString() })
-const dateInput = (date?: string) => date && Number.isFinite(Date.parse(date)) ? new Date(Date.parse(date) + 7 * 3600000).toISOString().slice(0, 16) : ''
-type Tab = 'Produk' | 'Promo' | 'Konten' | 'Lokasi'
+type AdminTab = 'orders' | 'notes' | 'promos'
 
 export default function AdminPage() {
-  const { products, setProducts, content, setContent, branches, setBranches } = useCatalog()
-  const [entered, setEntered] = useState(false)
-  const [tab, setTab] = useState<Tab>('Produk')
-  const [draft, setDraft] = useState<Product | null>(null)
-  const [accordText, setAccordText] = useState('')
-  const [query, setQuery] = useState('')
-  const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
-  const [contentDraft, setContentDraft] = useState(content)
-  const [branchDraft, setBranchDraft] = useState<Branch | null>(null)
-  const [promoTarget, setPromoTarget] = useState('')
-  const [promoPrice, setPromoPrice] = useState('')
-  const [startsAt, setStartsAt] = useState('')
-  const [endsAt, setEndsAt] = useState('')
-  const edit = (p: Product) => { setDraft(structuredClone(p)); setAccordText(p.accords.map(a => `${a.name}: ${a.score}`).join('\n')); setError(''); setNotice('') }
-  const feedback = (text: string) => { setNotice(text); setError('') }
-  const saveProduct = (e: FormEvent) => {
+  const { currentUser, loginAsDemo } = useAuth()
+  const {
+    orders,
+    notes,
+    communityBlends,
+    promoCodes,
+    updateOrderStatus,
+    advanceOrderStatus,
+    updateNote,
+    togglePromoActive,
+    addPromoCode,
+    resetAllDemoData,
+  } = useStoreData()
+
+  const [tab, setTab] = useState<AdminTab>('orders')
+  const [feedback, setFeedback] = useState('')
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({})
+
+  // Add Promo form state
+  const [newCode, setNewCode] = useState('')
+  const [newDesc, setNewDesc] = useState('')
+  const [newType, setNewType] = useState<PromoCode['type']>('percent')
+  const [newValue, setNewValue] = useState('10')
+  const [newMinSubtotal, setNewMinSubtotal] = useState('150000')
+
+  if (currentUser?.role !== 'admin') {
+    return (
+      <section className="wrap page-section">
+        <EmptyState title="Akses Mini Admin Panel">
+          <p className="mb-6 text-muted">
+            Halaman ini hanya tersedia untuk akun Admin. Gunakan 1-klik di bawah untuk masuk
+            sebagai Admin Lab Demo.
+          </p>
+          <Button onClick={() => loginAsDemo('user-admin')}>Masuk sebagai Admin Demo</Button>
+        </EmptyState>
+      </section>
+    )
+  }
+
+  const grossRevenue = orders.reduce((sum, o) => sum + o.grandTotal, 0)
+  const inStockNotes = notes.filter((n) => n.inStock).length
+
+  const handleReset = () => {
+    if (window.confirm('Reset seluruh data demo ke kondisi awal?')) {
+      resetAllDemoData()
+      setPriceDrafts({})
+      setFeedback('Seluruh data demo (fng_perfume_v1_*) berhasil direset ke kondisi awal.')
+    }
+  }
+
+  const handleSaveNotePrice = (noteId: string, fallbackPrice: number) => {
+    const raw = priceDrafts[noteId]
+    const parsed = Number(raw ?? fallbackPrice)
+    if (!Number.isFinite(parsed) || parsed < 1000) {
+      setFeedback('Harga per ml minimal Rp 1.000.')
+      return
+    }
+    updateNote(noteId, { pricePerMl: Math.round(parsed) })
+    setFeedback(`Harga bibit diperbarui ke ${formatRupiah(parsed)}/ml (live di Scent Lab & Community).`)
+  }
+
+  const handleCreatePromo = (e: FormEvent) => {
     e.preventDefault()
-    if (!draft) return
-    if (!draft.name.trim() || !draft.brand.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)) { setError('Isi nama, brand, dan slug dengan huruf kecil, angka, atau tanda hubung'); return }
-    if (products.some(p => p.slug === draft.slug && p.id !== draft.id)) { setError('Slug sudah dipakai produk lain'); return }
-    if (draft.variants.some(v => !Number.isSafeInteger(v.price) || v.price <= 0 || (v.promo && v.promo.price >= v.price))) { setError('Harga harus rupiah bulat positif; harga normal harus lebih besar dari harga promo'); return }
-    const accords = accordText.trim() ? accordText.split('\n').filter(Boolean).map(line => { const [name, score] = line.split(':'); return { name: name?.trim(), score: Number(score) } }) : []
-    if (accords.some(a => !a.name || !Number.isFinite(a.score) || a.score < 0 || a.score > 100)) { setError('Gunakan format aroma: skor, satu per baris Skor 0–100.'); return }
-    const next = { ...draft, name: draft.name.trim(), brand: draft.brand.trim(), accords }
-    setProducts(old => old.some(p => p.id === next.id) ? old.map(p => p.id === next.id ? next : p) : [...old, next])
-    setDraft(null); feedback('Produk diperbarui pada sesi preview ini')
+    const valueNum = Number(newValue)
+    const minNum = Number(newMinSubtotal)
+    if (!newCode.trim() || !Number.isFinite(valueNum) || valueNum <= 0) {
+      setFeedback('Lengkapi kode promo dan nilai diskon yang valid.')
+      return
+    }
+    const res = addPromoCode({
+      code: newCode.trim().toUpperCase(),
+      description: newDesc.trim() || `Promo ${newCode.trim().toUpperCase()}`,
+      type: newType,
+      value: valueNum,
+      minSubtotal: Number.isFinite(minNum) && minNum >= 0 ? minNum : 0,
+      maxDiscount: newType === 'percent' ? 75000 : valueNum,
+      appliesTo: newType === 'shipping' ? 'shipping' : 'all',
+      active: true,
+    })
+    if (!res.ok) {
+      setFeedback(res.error ?? 'Gagal menambahkan kode promo.')
+      return
+    }
+    setNewCode('')
+    setNewDesc('')
+    setFeedback(`Kode promo ${newCode.trim().toUpperCase()} berhasil ditambahkan.`)
   }
-  const savePromo = (e: FormEvent) => {
-    e.preventDefault()
-    const [productId, variantId] = promoTarget.split('|')
-    const variant = products.find(p => p.id === productId)?.variants.find(v => v.id === variantId)
-    const start = Date.parse(`${startsAt}:00+07:00`), end = Date.parse(`${endsAt}:00+07:00`), price = Number(promoPrice)
-    if (!variant || !Number.isSafeInteger(price) || price <= 0 || price >= variant.price || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) { setError('Pilih ukuran, harga promo di bawah harga normal, dan periode akhir setelah awal'); return }
-    setProducts(old => old.map(p => p.id !== productId ? p : { ...p, variants: p.variants.map(v => v.id !== variantId ? v : { ...v, promo: { price, startsAt: new Date(start).toISOString(), endsAt: new Date(end).toISOString() } }) }))
-    feedback('Jadwal promo diperbarui Harga di katalog dan cart mengikuti periode ini')
-  }
-  const choosePromo = (value: string) => {
-    setPromoTarget(value)
-    const [pid, vid] = value.split('|'), variant = products.find(p => p.id === pid)?.variants.find(v => v.id === vid)
-    setPromoPrice(variant?.promo ? String(variant.promo.price) : ''); setStartsAt(dateInput(variant?.promo?.startsAt)); setEndsAt(dateInput(variant?.promo?.endsAt)); setError('')
-  }
-  const saveBranch = (e: FormEvent) => {
-    e.preventDefault()
-    if (!branchDraft) return
-    const [lon, lat] = branchDraft.coordinates
-    if (!branchDraft.name.trim() || !branchDraft.region.trim() || !branchDraft.address.trim() || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) { setError('Isi nama, wilayah, alamat, serta longitude/latitude yang valid'); return }
-    setBranches(old => old.some(b => b.id === branchDraft.id) ? old.map(b => b.id === branchDraft.id ? branchDraft : b) : [...old, branchDraft]); setBranchDraft(null); feedback('Lokasi diperbarui pada sesi preview ini')
-  }
-  if (!entered) return <section className="wrap page-section"><div className="admin-entry"><h1>Ruang kelola katalog</h1><p>Coba alur mengelola produk, harga promo, konten, dan lokasi toko</p><div className="admin-demo-note">Demo UI · belum ada autentikasi atau penyimpanan server Perubahan hilang saat halaman dimuat ulang</div><Button onClick={() => setEntered(true)}>Buka demo CMS <ArrowUpRight className="arrow-motion arrow-up-right" aria-hidden="true" size={17} /></Button><Link className="text-link" to="/katalog"><ArrowLeft aria-hidden="true" size={15} />Kembali ke katalog</Link></div></section>
-  return <section className="wrap page-section admin-page"><div className="section-head"><div><h1>Kelola katalog</h1><p>Satu ruang untuk produk dan informasi toko</p></div><Button variant="secondary" onClick={() => { setEntered(false); setDraft(null); setBranchDraft(null) }}>Tutup demo</Button></div><p className="admin-demo-note">Demo lokal · semua perubahan hanya berlaku pada sesi ini Login aman dan upload server tersedia pada tahap CMS</p><nav className="admin-tabs" aria-label="Bagian CMS">{(['Produk', 'Promo', 'Konten', 'Lokasi'] as Tab[]).map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); setNotice(''); setError(''); setDraft(null); setBranchDraft(null) }}>{t}</button>)}</nav><p role="status" className="admin-feedback">{notice}</p>{error && <p role="alert" className="text-danger mb-5">{error}</p>}
-    {tab === 'Produk' && <>{draft ? <form onSubmit={saveProduct} className="admin-form"><div className="admin-form-heading"><h2>{products.some(p => p.id === draft.id) ? 'Edit produk' : 'Tambah produk'}</h2><Button variant="ghost" type="button" onClick={() => setDraft(null)}>Batal</Button></div><div className="admin-two"><Field id="product-name" label="Nama produk" required value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /><Field id="product-slug" label="Slug URL" required value={draft.slug} onChange={e => setDraft({ ...draft, slug: e.target.value })} /><Field id="product-brand" label="Brand" required value={draft.brand} onChange={e => setDraft({ ...draft, brand: e.target.value })} /><div className="field"><label htmlFor="product-gender">Kategori</label><select id="product-gender" className="input" value={draft.gender} onChange={e => setDraft({ ...draft, gender: e.target.value as Product['gender'] })}>{['Pria', 'Wanita', 'Unisex'].map(g => <option key={g}>{g}</option>)}</select></div></div><div className="field"><label htmlFor="product-description">Deskripsi aroma</label><textarea id="product-description" className="input" rows={3} value={draft.desc} onChange={e => setDraft({ ...draft, desc: e.target.value })} /></div><div className="admin-three">{(['top', 'middle', 'base'] as const).map(level => <Field key={level} id={`notes-${level}`} label={`${level[0].toUpperCase()}${level.slice(1)} notes`} value={draft.notes[level]} onChange={e => setDraft({ ...draft, notes: { ...draft.notes, [level]: e.target.value } })} />)}</div><div className="field"><label htmlFor="accords">Main accords · aroma: skor (0–100), satu per baris</label><textarea id="accords" className="input" rows={4} placeholder={'woody: 100\namber: 75'} value={accordText} onChange={e => setAccordText(e.target.value)} /></div><fieldset><legend>Ukuran dan harga grosir</legend><div className="admin-three">{draft.variants.map(v => <div key={v.id} className="admin-variant"><Field id={`price-${v.id}`} label={`${v.grams} gr · harga rupiah`} type="number" min="1" step="1" required value={v.price || ''} onChange={e => setDraft({ ...draft, variants: draft.variants.map(x => x.id === v.id ? { ...x, price: Number(e.target.value) } : x) })} /><label className="admin-checkbox"><input type="checkbox" checked={v.available} onChange={e => setDraft({ ...draft, variants: draft.variants.map(x => x.id === v.id ? { ...x, available: e.target.checked } : x) })} />Tersedia</label></div>)}</div></fieldset><div className="admin-two"><div><label className="field">Foto produk (maksimal 5 MB)<input className="input" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { setError('Pilih PNG/JPEG/WebP maksimal 5 MB'); return } setDraft({ ...draft, image: URL.createObjectURL(file) }); setError('') }} /></label><p className="preview-note mt-2">Pratinjau file lokal, bukan upload server</p></div><div className="admin-photo"><ProductImage product={draft} /></div></div><div className="flex gap-6 flex-wrap">{(['best', 'new'] as const).map(badge => <label key={badge} className="admin-checkbox"><input type="checkbox" checked={draft.badges.includes(badge)} onChange={e => setDraft({ ...draft, badges: e.target.checked ? [...draft.badges, badge] : draft.badges.filter(b => b !== badge) })} />{badge === 'best' ? 'Best seller' : 'New arrival'}</label>)}<label className="admin-checkbox"><input type="checkbox" checked={draft.published} onChange={e => setDraft({ ...draft, published: e.target.checked })} />Tampil di katalog</label></div><Button type="submit">Simpan perubahan demo</Button></form> : <><div className="admin-toolbar"><Field id="admin-search" label="Cari produk" type="search" placeholder="Nama atau brand" value={query} onChange={e => setQuery(e.target.value)} /><Button onClick={() => edit(blankProduct())}><Plus aria-hidden="true" size={16} />Tambah produk</Button></div><p className="text-sm text-muted mb-4">{products.length} produk · {products.filter(p => p.published).length} ditampilkan</p><div className="admin-product-list">{products.filter(p => `${p.name} ${p.brand}`.toLowerCase().includes(query.toLowerCase())).map(p => <div className="admin-product-row" key={p.id}><div><strong>{p.name}</strong><p>{p.gender} · {p.published ? 'Ditampilkan' : 'Disembunyikan'}</p></div><div className="admin-product-actions"><Button variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => edit(p)}><Pencil aria-hidden="true" size={17} /></Button><Button variant="ghost" aria-label={`${p.published ? 'Sembunyikan' : 'Tampilkan'} ${p.name}`} onClick={() => { setProducts(old => old.map(x => x.id === p.id ? { ...x, published: !x.published } : x)); feedback('Visibilitas produk diperbarui') }}>{p.published ? <Eye aria-hidden="true" size={17} /> : <EyeOff aria-hidden="true" size={17} />}</Button><Button variant="ghost" aria-label={`Hapus ${p.name}`} onClick={() => { if (window.confirm(`Hapus ${p.name} dari sesi demo? Item pada cart akan ditandai tidak tersedia.`)) { setProducts(old => old.filter(x => x.id !== p.id)); feedback('Produk dihapus dari sesi demo') } }}><Trash2 aria-hidden="true" size={17} /></Button></div></div>)}</div>{!products.filter(p => `${p.name} ${p.brand}`.toLowerCase().includes(query.toLowerCase())).length && <p className="text-muted py-8">Tidak ada produk yang cocok</p>}</>}</>}
-    {tab === 'Promo' && <form className="admin-form" onSubmit={savePromo}><h2>Jadwalkan harga promo</h2><p className="text-sm text-muted">Harga berlaku per ukuran, dari waktu mulai sampai sebelum waktu akhir Semua waktu menggunakan WIB</p><div className="field"><label htmlFor="promo-target">Produk dan ukuran</label><select required id="promo-target" className="input" value={promoTarget} onChange={e => choosePromo(e.target.value)}><option value="">Pilih ukuran</option>{products.flatMap(p => p.variants.map(v => <option key={`${p.id}|${v.id}`} value={`${p.id}|${v.id}`}>{p.name} · {v.grams} gr · {formatPrice(v.price)}</option>))}</select></div><Field id="promo-price" label="Harga promo (rupiah)" type="number" min="1" step="1" required value={promoPrice} onChange={e => setPromoPrice(e.target.value)} /><div className="admin-two"><Field id="promo-start" label="Mulai (WIB)" type="datetime-local" required value={startsAt} onChange={e => setStartsAt(e.target.value)} /><Field id="promo-end" label="Berakhir (WIB)" type="datetime-local" required value={endsAt} onChange={e => setEndsAt(e.target.value)} /></div><div className="flex gap-3 flex-wrap"><Button type="submit">Simpan jadwal demo</Button><Button type="button" variant="secondary" disabled={!promoTarget} onClick={() => { const [pid, vid] = promoTarget.split('|'); setProducts(old => old.map(p => p.id !== pid ? p : { ...p, variants: p.variants.map(v => v.id !== vid ? v : { ...v, promo: undefined }) })); setPromoPrice(''); setStartsAt(''); setEndsAt(''); feedback('Promo ukuran ini dihapus') }}>Hapus promo ukuran ini</Button></div></form>}
-    {tab === 'Konten' && <form className="admin-form" onSubmit={e => { e.preventDefault(); setContent(contentDraft); feedback('Konten diperbarui Lihat beranda untuk meninjau perubahan') }}><h2>Konten landing page</h2>{([{ key: 'heroTitle', label: 'Judul hero' }, { key: 'heroDescription', label: 'Deskripsi hero' }, { key: 'businessText', label: 'Informasi sistem usaha' }, { key: 'testimonial', label: 'Testimoni (materi asli saja)' }] as const).map(f => <div className="field" key={f.key}><label htmlFor={`content-${f.key}`}>{f.label}</label><textarea id={`content-${f.key}`} className="input" required={f.key === 'heroTitle'} rows={f.key === 'heroTitle' ? 2 : 3} value={contentDraft[f.key]} onChange={e => setContentDraft({ ...contentDraft, [f.key]: e.target.value })} /></div>)}<Button type="submit">Simpan konten demo</Button><Link to="/" className="text-link">Tinjau beranda <ArrowUpRight className="arrow-motion arrow-up-right" aria-hidden="true" size={16} /></Link></form>}
-    {tab === 'Lokasi' && <>{branchDraft ? <form className="admin-form" onSubmit={saveBranch}><h2>Edit lokasi toko</h2><div className="admin-two">{(['name', 'region', 'address', 'hours'] as const).map(key => <Field key={key} id={`branch-${key}`} label={{ name: 'Nama cabang', region: 'Wilayah', address: 'Alamat', hours: 'Jam buka' }[key]} required value={branchDraft[key]} onChange={e => setBranchDraft({ ...branchDraft, [key]: e.target.value })} />)}<Field id="longitude" label="Longitude (-180 sampai 180)" required type="number" step="any" min="-180" max="180" value={branchDraft.coordinates[0]} onChange={e => setBranchDraft({ ...branchDraft, coordinates: [Number(e.target.value), branchDraft.coordinates[1]] })} /><Field id="latitude" label="Latitude (-90 sampai 90)" required type="number" step="any" min="-90" max="90" value={branchDraft.coordinates[1]} onChange={e => setBranchDraft({ ...branchDraft, coordinates: [branchDraft.coordinates[0], Number(e.target.value)] })} /></div><label className="admin-checkbox"><input type="checkbox" checked={!branchDraft.demo} onChange={e => setBranchDraft({ ...branchDraft, demo: !e.target.checked })} />Alamat dan koordinat sudah dikonfirmasi</label><div className="flex gap-3"><Button type="submit">Simpan lokasi demo</Button><Button variant="secondary" type="button" onClick={() => setBranchDraft(null)}>Batal</Button></div></form> : <><Button className="mb-6" onClick={() => { setBranchDraft({ id: crypto.randomUUID(), name: '', region: '', address: '', hours: '', coordinates: [106.84, -6.2], demo: true }); setError('') }}><Plus aria-hidden="true" size={16} />Tambah lokasi</Button><div className="admin-product-list">{branches.map(b => <div className="admin-product-row" key={b.id}><div><strong>{b.name}</strong><p>{b.region} · {b.demo ? 'Titik contoh' : b.address}</p></div><div className="admin-product-actions"><Button variant="ghost" aria-label={`Edit ${b.name}`} onClick={() => { setBranchDraft(structuredClone(b)); setError('') }}><Pencil aria-hidden="true" size={17} /></Button><Button variant="ghost" aria-label={`Hapus ${b.name}`} onClick={() => { if (window.confirm(`Hapus ${b.name} dari sesi demo?`)) setBranches(old => old.filter(x => x.id !== b.id)) }}><Trash2 aria-hidden="true" size={17} /></Button></div></div>)}</div></>}</>}
-  </section>
+
+  return (
+    <section className="wrap page-section admin-page">
+      <div className="section-head">
+        <div>
+          <h1>Mini Admin Panel</h1>
+          <p>
+            Kelola progres pesanan Lab, stok &amp; harga 18 bibit parfum, kode promo, atau reset
+            data demo.
+          </p>
+        </div>
+        <Button variant="secondary" onClick={handleReset} className="text-danger">
+          <ResetIcon size={16} aria-hidden="true" /> Reset Demo Data
+        </Button>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="p-4 rounded-xl border bg-surface" style={{ borderColor: 'var(--color-line)' }}>
+          <p className="text-xs text-muted">Total Orders</p>
+          <strong className="text-2xl">{orders.length}</strong>
+        </div>
+        <div className="p-4 rounded-xl border bg-surface" style={{ borderColor: 'var(--color-line)' }}>
+          <p className="text-xs text-muted">Gross Revenue</p>
+          <strong className="text-2xl">{formatRupiah(grossRevenue)}</strong>
+        </div>
+        <div className="p-4 rounded-xl border bg-surface" style={{ borderColor: 'var(--color-line)' }}>
+          <p className="text-xs text-muted">Community Blends</p>
+          <strong className="text-2xl">{communityBlends.length}</strong>
+        </div>
+        <div className="p-4 rounded-xl border bg-surface" style={{ borderColor: 'var(--color-line)' }}>
+          <p className="text-xs text-muted">Notes In Stock</p>
+          <strong className="text-2xl">
+            {inStockNotes}/{notes.length}
+          </strong>
+        </div>
+      </div>
+
+      <div className="admin-tabs" role="tablist" aria-label="Tab Mini Admin">
+        <button
+          type="button"
+          role="tab"
+          aria-pressed={tab === 'orders'}
+          onClick={() => setTab('orders')}
+        >
+          Pesanan ({orders.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-pressed={tab === 'notes'}
+          onClick={() => setTab('notes')}
+        >
+          Bibit &amp; Harga ({notes.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-pressed={tab === 'promos'}
+          onClick={() => setTab('promos')}
+        >
+          Kode Promo ({promoCodes.length})
+        </button>
+      </div>
+
+      <p className="admin-feedback" role="status" aria-live="polite">
+        {feedback}
+      </p>
+
+      {/* Tab 1: Orders */}
+      {tab === 'orders' && (
+        <div className="admin-product-list">
+          {orders.length === 0 ? (
+            <p className="text-sm text-muted py-6">Belum ada pesanan masuk.</p>
+          ) : (
+            orders.map((order) => {
+              const isDelivered = order.status === 'Delivered'
+              return (
+                <div className="admin-product-row" key={order.orderId}>
+                  <div>
+                    <strong>
+                      {order.orderId} · {formatRupiah(order.grandTotal)}
+                    </strong>
+                    <p>
+                      {order.shippingAddress.recipient} ({order.shippingAddress.city}) ·{' '}
+                      {order.items.reduce((s, i) => s + i.quantity, 0)} botol ·{' '}
+                      {order.paymentMethod}
+                    </p>
+                  </div>
+                  <div className="admin-product-actions flex-wrap items-center">
+                    <select
+                      aria-label={`Status pesanan ${order.orderId}`}
+                      className="input"
+                      style={{ width: 'auto', minHeight: 40, padding: '6px 10px' }}
+                      value={order.status}
+                      onChange={(e) => {
+                        const next = e.target.value as OrderStatus
+                        updateOrderStatus(order.orderId, next)
+                        setFeedback(`Status ${order.orderId} diubah ke ${next}.`)
+                      }}
+                    >
+                      {ORDER_STATUS_FLOW.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={isDelivered}
+                      style={{ minHeight: 40, padding: '6px 12px' }}
+                      onClick={() => {
+                        advanceOrderStatus(order.orderId)
+                        setFeedback(`Status ${order.orderId} dinaikkan ke tahap berikutnya.`)
+                      }}
+                    >
+                      Advance <ArrowRight size={14} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+      )}
+
+      {/* Tab 2: Notes Stock & Price */}
+      {tab === 'notes' && (
+        <div className="admin-product-list">
+          {notes.map((note) => {
+            const draftVal = priceDrafts[note.id] ?? String(note.pricePerMl)
+            return (
+              <div className="admin-product-row" key={note.id}>
+                <div className="flex items-center gap-3">
+                  <span
+                    style={{ background: note.colorHex, width: 14, height: 14, borderRadius: '50%', flexShrink: 0, border: '1px solid rgb(25 26 23 / 0.15)' }}
+                  />
+                  <div>
+                    <strong>{note.name}</strong>
+                    <p>
+                      {note.layer.toUpperCase()} · {note.family} · Tier {note.tier} ·{' '}
+                      {note.inStock ? 'Tersedia' : 'Stok Lab Habis'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="admin-product-actions flex-wrap items-center gap-2">
+                  <input
+                    type="number"
+                    min={1000}
+                    step={500}
+                    aria-label={`Harga per ml untuk ${note.name}`}
+                    className="input"
+                    style={{ width: 112, minHeight: 40, padding: '6px 10px' }}
+                    value={draftVal}
+                    onChange={(e) =>
+                      setPriceDrafts((prev) => ({ ...prev, [note.id]: e.target.value }))
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    style={{ minHeight: 40, padding: '6px 12px' }}
+                    onClick={() => handleSaveNotePrice(note.id, note.pricePerMl)}
+                  >
+                    Simpan
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={note.inStock ? 'primary' : 'secondary'}
+                    style={{ minHeight: 40, padding: '6px 12px' }}
+                    onClick={() => {
+                      updateNote(note.id, { inStock: !note.inStock })
+                      setFeedback(
+                        `${note.name} diubah menjadi ${!note.inStock ? 'In Stock' : 'Stok Lab Habis'}.`,
+                      )
+                    }}
+                  >
+                    {note.inStock ? 'In Stock' : 'Habis'}
+                  </Button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Tab 3: Promo Codes */}
+      {tab === 'promos' && (
+        <div className="grid gap-8">
+          <div className="admin-product-list">
+            {promoCodes.map((promo) => (
+              <div className="admin-product-row" key={promo.code}>
+                <div>
+                  <strong>{promo.code}</strong>
+                  <p>
+                    {promo.description} · Min {formatRupiah(promo.minSubtotal)} · Scope:{' '}
+                    {promo.appliesTo}
+                  </p>
+                </div>
+                <div className="admin-product-actions">
+                  <Button
+                    type="button"
+                    variant={promo.active ? 'primary' : 'secondary'}
+                    style={{ minHeight: 40, padding: '6px 12px' }}
+                    onClick={() => {
+                      togglePromoActive(promo.code)
+                      setFeedback(
+                        `Promo ${promo.code} ${promo.active ? 'dinonaktifkan' : 'diaktifkan'}.`,
+                      )
+                    }}
+                  >
+                    {promo.active ? 'Aktif' : 'Nonaktif'}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <form className="admin-form" onSubmit={handleCreatePromo}>
+            <h2>Tambah Kode Promo Baru</h2>
+            <div className="admin-three">
+              <Field
+                id="promo-new-code"
+                label="Kode Promo"
+                placeholder="MISAL: UAS20"
+                value={newCode}
+                onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+                required
+              />
+              <div className="field">
+                <label htmlFor="promo-new-type">Tipe Diskon</label>
+                <select
+                  id="promo-new-type"
+                  className="input"
+                  value={newType}
+                  onChange={(e) => setNewType(e.target.value as PromoCode['type'])}
+                >
+                  <option value="percent">Persen (%)</option>
+                  <option value="fixed">Nominal (Rp)</option>
+                  <option value="shipping">Gratis Ongkir (Rp)</option>
+                </select>
+              </div>
+              <Field
+                id="promo-new-value"
+                label={newType === 'percent' ? 'Persentase (%)' : 'Nominal (Rp)'}
+                type="number"
+                min={1}
+                value={newValue}
+                onChange={(e) => setNewValue(e.target.value)}
+                required
+              />
+            </div>
+            <div className="admin-two">
+              <Field
+                id="promo-new-min"
+                label="Minimal Subtotal (Rp)"
+                type="number"
+                min={0}
+                step={10000}
+                value={newMinSubtotal}
+                onChange={(e) => setNewMinSubtotal(e.target.value)}
+              />
+              <Field
+                id="promo-new-desc"
+                label="Deskripsi Singkat"
+                placeholder="Diskon spesial demo UAS"
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+              />
+            </div>
+            <Button type="submit">Tambah Kode Promo</Button>
+          </form>
+        </div>
+      )}
+    </section>
+  )
 }
