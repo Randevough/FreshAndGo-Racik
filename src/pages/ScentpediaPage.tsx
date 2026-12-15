@@ -5,7 +5,7 @@ import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/Arr
 import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
 import { useStoreData } from '../store/storeData'
 import { SCENT_FAMILIES } from '../data/products'
-import { MICRO_EASE, SPRING_PILL } from '../lib/motion'
+import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import { formatRupiah, getValidPairings } from '../lib/scentPricing'
 import { Button, EmptyState } from '../components/ui'
 import type { NoteLayer, ScentFamily } from '../types'
@@ -72,18 +72,27 @@ export default function ScentpediaPage() {
       </div>
 
       <div className="scentpedia-explainer" aria-label="Penjelasan piramida aroma">
-        <article className="scentpedia-layer-box is-top">
-          <span>Top Notes · 5–15 menit pertama</span>
+        <article className="scentpedia-layer-box">
+          <div className="flex items-center justify-between gap-2">
+            <span>Top Notes / 5–15 menit pertama</span>
+            <span className="scentpedia-layer-index">01</span>
+          </div>
           <strong>Kesan Pertama (Opening)</strong>
           <p>Aroma pembuka yang langsung tercium saat semprotan pertama — biasanya segar dan ringan.</p>
         </article>
-        <article className="scentpedia-layer-box is-middle">
-          <span>Heart Notes · 2–4 jam</span>
+        <article className="scentpedia-layer-box">
+          <div className="flex items-center justify-between gap-2">
+            <span>Heart Notes / 2–4 jam</span>
+            <span className="scentpedia-layer-index">02</span>
+          </div>
           <strong>Karakter Utama (Heart)</strong>
           <p>Inti identitas parfum yang muncul setelah opening mereda dan menentukan kepribadian wangi.</p>
         </article>
-        <article className="scentpedia-layer-box is-base">
-          <span>Base Notes · 6–12+ jam</span>
+        <article className="scentpedia-layer-box">
+          <div className="flex items-center justify-between gap-2">
+            <span>Base Notes / 6–12+ jam</span>
+            <span className="scentpedia-layer-index">03</span>
+          </div>
           <strong>Penutup Tahan Lama (Dry-Down)</strong>
           <p>Fondasi hangat yang bertahan paling lama di kulit dan mengikat keseluruhan aroma.</p>
         </article>
@@ -98,15 +107,15 @@ export default function ScentpediaPage() {
                 <button
                   key={item.key}
                   type="button"
-                  className={`scentpedia-tab is-${item.key}`}
+                  className="scentpedia-tab"
                   aria-pressed={active}
                   onClick={() => setLayer(item.key)}
                 >
                   {active && (
                     <m.span
                       layoutId="fng-scentpedia-tab"
-                      className={`scentpedia-tab-bg is-${item.key}`}
-                      transition={SPRING_PILL}
+                      className="scentpedia-tab-bg"
+                      transition={SPRING_SILK_PILL}
                     />
                   )}
                   <span>{item.label}</span>
@@ -162,12 +171,18 @@ export default function ScentpediaPage() {
 
       {filtered.length ? (
         <div className="scentpedia-grid">
-          {filtered.map((note) => {
+          {filtered.map((note, idx) => {
             const pairings = getValidPairings(notes, note)
             return (
               <m.article
                 layout="position"
-                transition={{ duration: 0.2, ease: MICRO_EASE }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.22,
+                  delay: Math.min(idx, 5) * 0.035,
+                  ease: SILK_EASE,
+                }}
                 key={note.id}
                 id={`note-card-${note.id}`}
                 className={`scentpedia-card ${highlightedId === note.id ? 'is-highlighted' : ''}`}
@@ -185,18 +200,16 @@ export default function ScentpediaPage() {
                       aria-hidden="true"
                     />
                     <div>
-                      <h2 className="text-lg font-semibold leading-tight">{note.name}</h2>
+                      <h2>{note.name}</h2>
                       <p className="text-xs text-muted mt-0.5">{note.family}</p>
                     </div>
                   </div>
                 </div>
 
                 <div className="scentpedia-badges">
-                  <span className={`scentpedia-badge is-${note.layer}`}>
-                    {LAYER_LABELS[note.layer]}
-                  </span>
+                  <span className="scentpedia-badge">{LAYER_LABELS[note.layer]}</span>
                   <span className="scentpedia-badge">
-                    {TIER_LABELS[note.tier]} · {formatRupiah(note.pricePerMl)}/ml
+                    {TIER_LABELS[note.tier]} / {formatRupiah(note.pricePerMl)}/ml
                   </span>
                   {!note.inStock && <span className="scentpedia-badge is-out">Stok Lab Habis</span>}
                 </div>
@@ -218,7 +231,10 @@ export default function ScentpediaPage() {
 
                 <div className="flex flex-wrap gap-1.5">
                   {note.occasions.map((occ) => (
-                    <span key={occ} className="text-xs px-2.5 py-0.5 rounded-full bg-surface-muted text-muted">
+                    <span
+                      key={occ}
+                      className="text-xs px-2 py-0.5 rounded-[6px] border border-line bg-surface-muted text-muted"
+                    >
                       {occ}
                     </span>
                   ))}

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { m } from 'framer-motion'
-import { SPRING_MORPH } from '../../lib/motion'
+import { SPRING_LUXURY_MORPH, SPRING_SILK_PILL } from '../../lib/motion'
 import type { NoteLayer, PerfumeNote } from '../../types'
 
 interface PyramidTierData {
@@ -15,12 +15,6 @@ interface PyramidVisualizerProps {
   base: PyramidTierData
   activeLayer?: NoteLayer
   onSelectLayer?: (layer: NoteLayer) => void
-}
-
-const LAYER_BADGE_CLASS: Record<NoteLayer, string> = {
-  top: 'is-top',
-  middle: 'is-heart',
-  base: 'is-base',
 }
 
 export default function PyramidVisualizer({
@@ -74,7 +68,7 @@ export default function PyramidVisualizer({
       >
         <m.polygon
           animate={{ points: topPoints }}
-          transition={SPRING_MORPH}
+          transition={SPRING_LUXURY_MORPH}
           fill="var(--tier-top)"
           fillOpacity={activeLayer === 'top' ? 1 : 0.88}
           stroke="var(--color-ink)"
@@ -97,7 +91,7 @@ export default function PyramidVisualizer({
 
         <m.polygon
           animate={{ points: midPoints }}
-          transition={SPRING_MORPH}
+          transition={SPRING_LUXURY_MORPH}
           fill="var(--tier-middle)"
           fillOpacity={activeLayer === 'middle' ? 1 : 0.88}
           stroke="var(--color-ink)"
@@ -120,7 +114,7 @@ export default function PyramidVisualizer({
 
         <m.polygon
           animate={{ points: basePoints }}
-          transition={SPRING_MORPH}
+          transition={SPRING_LUXURY_MORPH}
           fill="var(--tier-base)"
           fillOpacity={activeLayer === 'base' ? 1 : 0.9}
           stroke="var(--color-ink)"
@@ -148,22 +142,32 @@ export default function PyramidVisualizer({
       </svg>
 
       <div className="pyramid-legend">
-        {tiers.map(({ key, label, data }) => (
-          <button
-            type="button"
-            className={`pyramid-legend-row ${activeLayer === key ? 'is-active' : ''}`}
-            key={key}
-            onClick={() => onSelectLayer?.(key)}
-          >
-            <span className="pyramid-legend-left">
-              <span className={`pyramid-layer-tag ${LAYER_BADGE_CLASS[key]}`}>{label}</span>
-              <strong>{data.note.name}</strong>
-            </span>
-            <span className="tabular-nums">
-              {data.pct}% · {data.ml.toFixed(2)} ml
-            </span>
-          </button>
-        ))}
+        {tiers.map(({ key, label, data }) => {
+          const isActive = activeLayer === key
+          return (
+            <button
+              type="button"
+              className={`pyramid-legend-row ${isActive ? 'is-active' : ''}`}
+              key={key}
+              onClick={() => onSelectLayer?.(key)}
+            >
+              {isActive && (
+                <m.span
+                  layoutId="fng-pyramid-active-bar"
+                  className="pyramid-legend-active-bar"
+                  transition={SPRING_SILK_PILL}
+                />
+              )}
+              <span className="pyramid-legend-line1">
+                <span className="pyramid-layer-tag">{label}</span>
+                <strong>{data.note.name}</strong>
+              </span>
+              <span className="pyramid-legend-line2 tabular-nums">
+                {data.pct}% ({data.ml.toFixed(2)} ml)
+              </span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )

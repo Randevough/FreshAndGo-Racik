@@ -179,11 +179,11 @@ export default function AdminPage() {
                 <div className="admin-product-row" key={order.orderId}>
                   <div>
                     <strong>
-                      {order.orderId} · {formatRupiah(order.grandTotal)}
+                      {order.orderId} - {formatRupiah(order.grandTotal)}
                     </strong>
                     <p>
-                      {order.shippingAddress.recipient} ({order.shippingAddress.city}) ·{' '}
-                      {order.items.reduce((s, i) => s + i.quantity, 0)} botol ·{' '}
+                      {order.shippingAddress.recipient} ({order.shippingAddress.city}) /{' '}
+                      {order.items.reduce((s, i) => s + i.quantity, 0)} botol /{' '}
                       {order.paymentMethod}
                     </p>
                   </div>
@@ -239,7 +239,7 @@ export default function AdminPage() {
                   <div>
                     <strong>{note.name}</strong>
                     <p>
-                      {note.layer.toUpperCase()} · {note.family} · Tier {note.tier} ·{' '}
+                      {note.layer.toUpperCase()} / {note.family} / Tier {note.tier} /{' '}
                       {note.inStock ? 'Tersedia' : 'Stok Lab Habis'}
                     </p>
                   </div>
@@ -295,7 +295,7 @@ export default function AdminPage() {
                 <div>
                   <strong>{promo.code}</strong>
                   <p>
-                    {promo.description} · Min {formatRupiah(promo.minSubtotal)} · Scope:{' '}
+                    {promo.description} / Min {formatRupiah(promo.minSubtotal)} / Scope:{' '}
                     {promo.appliesTo}
                   </p>
                 </div>

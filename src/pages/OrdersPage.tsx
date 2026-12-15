@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowsClockwiseIcon as ReorderIcon } from '@phosphor-icons/react/dist/csr/ArrowsClockwise'
 import { FlaskIcon as Flask } from '@phosphor-icons/react/dist/csr/Flask'
+import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import { formatRupiah } from '../lib/scentPricing'
 import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
@@ -79,7 +81,7 @@ export default function OrdersPage() {
         <div>
           <h1>Akun &amp; Pesanan</h1>
           <p>
-            {currentUser.name} ({currentUser.handle}) · Role:{' '}
+            {currentUser.name} ({currentUser.handle}) / Role:{' '}
             <strong className="uppercase">{currentUser.role}</strong>
           </p>
         </div>
@@ -92,53 +94,64 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      {toast && (
-        <div className="scent-lab-toast is-success" role="status" aria-live="polite">
-          <span>{toast}</span>
-          <div className="flex items-center gap-3">
-            <Link to="/cart" className="text-link">
-              Lihat Cart
-            </Link>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ minHeight: 32, padding: '4px 8px' }}
-              onClick={() => setToast(null)}
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <m.div
+            className="scent-lab-toast is-success"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: SILK_EASE }}
+          >
+            <span>{toast}</span>
+            <div className="flex items-center gap-3">
+              <Link to="/cart" className="text-link">
+                Lihat Cart
+              </Link>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ minHeight: 32, padding: '4px 8px' }}
+                onClick={() => setToast(null)}
+              >
+                Tutup
+              </button>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
 
-      <div className="community-tabs" role="tablist" aria-label="Menu akun dan pesanan">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'orders'}
-          className="community-tab"
-          onClick={() => setTab('orders')}
-        >
-          Riwayat Pesanan ({myOrders.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'saved'}
-          className="community-tab"
-          onClick={() => setTab('saved')}
-        >
-          Saved Formulas ({totalSavedCount})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'published'}
-          className="community-tab"
-          onClick={() => setTab('published')}
-        >
-          Racikan Dipublikasikan ({myPublishedBlends.length})
-        </button>
+      <div className="community-tabs fng-pill-rail" role="tablist" aria-label="Menu akun dan pesanan">
+        {(
+          [
+            ['orders', `Riwayat Pesanan (${myOrders.length})`],
+            ['saved', `Saved Formulas (${totalSavedCount})`],
+            ['published', `Racikan Dipublikasikan (${myPublishedBlends.length})`],
+          ] as Array<[ProfileTab, string]>
+        ).map(([key, label]) => {
+          const isSelected = tab === key
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              className="community-tab"
+              onClick={() => setTab(key)}
+            >
+              {isSelected && (
+                <m.span
+                  layoutId="fng-orders-tab"
+                  className="community-tab-bg"
+                  transition={SPRING_SILK_PILL}
+                />
+              )}
+              <span>{label}</span>
+            </button>
+          )
+        })}
       </div>
 
       {tab === 'orders' && (
@@ -165,11 +178,11 @@ export default function OrdersPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <strong className="text-lg">{order.orderId}</strong>
-                        <span className="blend-badge is-accent">{order.status}</span>
+                        <span className="blend-badge">{order.status}</span>
                       </div>
                       <p className="text-xs text-muted mt-1">
-                        {new Date(order.createdAt).toLocaleString('id-ID')} · {order.paymentMethod}{' '}
-                        · {order.shippingOption.courier}
+                        {new Date(order.createdAt).toLocaleString('id-ID')} / {order.paymentMethod}{' '}
+                        / {order.shippingOption.courier}
                       </p>
                     </div>
                     <div className="text-right">
@@ -213,7 +226,7 @@ export default function OrdersPage() {
                               {item.name} × {item.quantity}
                             </strong>
                             <span className="text-xs text-muted">
-                              {item.sizeMl} ml · {item.concentration}
+                              {item.sizeMl} ml / {item.concentration}
                             </span>
                             {item.creatorHandle && (
                               <span className="text-xs text-muted">by {item.creatorHandle}</span>
@@ -221,8 +234,8 @@ export default function OrdersPage() {
                           </div>
                           {item.composition && (
                             <span className="text-xs text-muted">
-                              {item.composition.top.pct}% {item.composition.top.name} ·{' '}
-                              {item.composition.middle.pct}% {item.composition.middle.name} ·{' '}
+                              {item.composition.top.pct}% {item.composition.top.name},{' '}
+                              {item.composition.middle.pct}% {item.composition.middle.name},{' '}
                               {item.composition.base.pct}% {item.composition.base.name}
                             </span>
                           )}
@@ -280,17 +293,17 @@ export default function OrdersPage() {
                 <article key={formula.id} className="checkout-card">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="blend-badge is-accent">Custom Draft</span>
+                      <span className="blend-badge">Custom Draft</span>
                       <h2 className="mt-2">{formula.name}</h2>
                       <p className="text-xs text-muted">
-                        {formula.sizeMl} ml · {formula.concentration}
+                        {formula.sizeMl} ml / {formula.concentration}
                       </p>
                     </div>
                   </div>
                   <p className="text-xs text-muted">
-                    {formula.composition.top.pct}% {noteName(formula.composition.top.noteId)} ·{' '}
-                    {formula.composition.middle.pct}% {noteName(formula.composition.middle.noteId)}{' '}
-                    · {formula.composition.base.pct}% {noteName(formula.composition.base.noteId)}
+                    {formula.composition.top.pct}% {noteName(formula.composition.top.noteId)},{' '}
+                    {formula.composition.middle.pct}% {noteName(formula.composition.middle.noteId)},{' '}
+                    {formula.composition.base.pct}% {noteName(formula.composition.base.noteId)}
                   </p>
                   <Link
                     to={`/scent-lab?saved=${formula.id}`}
@@ -308,13 +321,13 @@ export default function OrdersPage() {
                     <span className="blend-badge">Community Saved</span>
                     <h2 className="mt-2">{blend.name}</h2>
                     <p className="text-xs text-muted">
-                      oleh {blend.creatorHandle} · {blend.recommendedSize} ml{' '}
+                      oleh {blend.creatorHandle} / {blend.recommendedSize} ml{' '}
                       {blend.recommendedConcentration}
                     </p>
                   </div>
                   <p className="text-xs text-muted">
-                    {blend.composition.top.pct}% {noteName(blend.composition.top.noteId)} ·{' '}
-                    {blend.composition.middle.pct}% {noteName(blend.composition.middle.noteId)} ·{' '}
+                    {blend.composition.top.pct}% {noteName(blend.composition.top.noteId)},{' '}
+                    {blend.composition.middle.pct}% {noteName(blend.composition.middle.noteId)},{' '}
                     {blend.composition.base.pct}% {noteName(blend.composition.base.noteId)}
                   </p>
                   <Link
@@ -349,10 +362,10 @@ export default function OrdersPage() {
                 <article key={blend.id} className="checkout-card">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="blend-badge is-accent">{blend.occasion}</span>
+                      <span className="blend-badge">{blend.occasion}</span>
                       <h2 className="mt-2">{blend.name}</h2>
                       <p className="text-xs text-muted">
-                        {blend.recommendedSize} ml · {blend.recommendedConcentration} ·{' '}
+                        {blend.recommendedSize} ml / {blend.recommendedConcentration} /{' '}
                         {blend.dominantFamily}
                       </p>
                     </div>

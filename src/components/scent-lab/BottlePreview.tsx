@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { MICRO_EASE, SPRING_MORPH } from '../../lib/motion'
+import { SILK_EASE, SPRING_LUXURY_MORPH } from '../../lib/motion'
 import type { BottleSizeMl, ConcentrationCode } from '../../types'
 
 interface BottlePreviewProps {
@@ -41,13 +41,25 @@ export default function BottlePreview({
   const displayName = (labelName.trim() || 'Racikan Kustom').slice(0, 24)
   const displaySub = (labelSubtitle.trim() || 'Fresh & Go Atelier').slice(0, 36)
   const [showPuff, setShowPuff] = useState(false)
+  const [sweepKey, setSweepKey] = useState(0)
+  const mountedRef = useRef(false)
 
+  // Organic 380-450ms mist dissipation on Randomize / Add to Cart
   useEffect(() => {
     if (!sprayKey) return
     setShowPuff(true)
-    const timer = window.setTimeout(() => setShowPuff(false), 360)
+    const timer = window.setTimeout(() => setShowPuff(false), 460)
     return () => window.clearTimeout(timer)
   }, [sprayKey])
+
+  // 550ms diagonal glass specular light sweep whenever note colors or bottle size change
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true
+      return
+    }
+    setSweepKey((k) => k + 1)
+  }, [topColor, middleColor, baseColor, sizeMl])
 
   const style = {
     '--liquid-top': topColor,
@@ -57,6 +69,7 @@ export default function BottlePreview({
   } as CSSProperties
 
   const fillScale = FILL_SCALE_BY_SIZE[sizeMl]
+  const labelKey = `${displayName}-${concentration}-${sizeMl}`
 
   return (
     <div className="svg-stage bottle-stage" style={style}>
@@ -81,25 +94,67 @@ export default function BottlePreview({
               <stop offset="85%" stopColor="#FFFFFF" stopOpacity="0.02" />
               <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.34" />
             </linearGradient>
+            <linearGradient id="fng-specular-sweep" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.46" />
+              <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.52" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id="fng-mist-top" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" style={{ stopColor: 'var(--liquid-top)', stopOpacity: 0.55 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--liquid-top)', stopOpacity: 0 }} />
+            </radialGradient>
+            <radialGradient id="fng-mist-mid" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" style={{ stopColor: 'var(--liquid-mid)', stopOpacity: 0.48 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--liquid-mid)', stopOpacity: 0 }} />
+            </radialGradient>
+            <radialGradient id="fng-mist-base" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" style={{ stopColor: 'var(--liquid-base)', stopOpacity: 0.44 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--liquid-base)', stopOpacity: 0 }} />
+            </radialGradient>
+            <clipPath id="fng-glass-clip">
+              <rect x="46" y="80" width="128" height="170" rx="16" />
+            </clipPath>
           </defs>
 
-          {/* 350ms Nozzle Spray Micro-Puff */}
+          {/* 380-450ms Organic 3-layer Perfume Mist Dissipation */}
           <AnimatePresence>
             {showPuff && (
-              <m.g
-                key={sprayKey}
-                initial={{ opacity: 0.75, scale: 0.6, y: 6 }}
-                animate={{ opacity: 0, scale: 1.35, y: -12 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.35, ease: MICRO_EASE }}
-                style={{ transformOrigin: '110px 20px' }}
-              >
-                <circle cx="94" cy="14" r="6" fill="var(--liquid-top)" fillOpacity="0.45" />
-                <circle cx="110" cy="8" r="8" fill="var(--liquid-mid)" fillOpacity="0.4" />
-                <circle cx="126" cy="14" r="6" fill="var(--liquid-base)" fillOpacity="0.4" />
-                <circle cx="82" cy="18" r="3" fill="var(--color-fresh)" fillOpacity="0.5" />
-                <circle cx="138" cy="18" r="3" fill="var(--color-peony)" fillOpacity="0.5" />
-              </m.g>
+              <g key={sprayKey}>
+                <m.circle
+                  cx="110"
+                  cy="16"
+                  r="14"
+                  fill="url(#fng-mist-mid)"
+                  initial={{ opacity: 0.85, scale: 0.45, y: 10 }}
+                  animate={{ opacity: 0, scale: 1.85, y: -14 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.42, ease: SILK_EASE }}
+                  style={{ transformOrigin: '110px 16px' }}
+                />
+                <m.circle
+                  cx="92"
+                  cy="18"
+                  r="11"
+                  fill="url(#fng-mist-top)"
+                  initial={{ opacity: 0.78, scale: 0.4, x: 10, y: 8 }}
+                  animate={{ opacity: 0, scale: 1.6, x: -12, y: -10 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.38, delay: 0.03, ease: SILK_EASE }}
+                  style={{ transformOrigin: '92px 18px' }}
+                />
+                <m.circle
+                  cx="128"
+                  cy="18"
+                  r="11"
+                  fill="url(#fng-mist-base)"
+                  initial={{ opacity: 0.78, scale: 0.4, x: -10, y: 8 }}
+                  animate={{ opacity: 0, scale: 1.65, x: 12, y: -12 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.44, delay: 0.05, ease: SILK_EASE }}
+                  style={{ transformOrigin: '128px 18px' }}
+                />
+              </g>
             )}
           </AnimatePresence>
 
@@ -110,8 +165,8 @@ export default function BottlePreview({
           <rect x="82" y="28" width="56" height="36" rx="7" fill="var(--color-ink)" />
           <rect x="88" y="32" width="8" height="28" rx="3" fill="#FFFFFF" fillOpacity="0.14" />
 
-          {/* Thin Citrus Gold collar ring */}
-          <rect x="90" y="64" width="40" height="5" rx="2" fill="var(--color-gold)" />
+          {/* Brushed monochrome collar ring */}
+          <rect x="90" y="64" width="40" height="5" rx="2" fill="var(--color-line-strong)" />
           <rect
             x="92"
             y="69"
@@ -129,20 +184,20 @@ export default function BottlePreview({
             y="78"
             width="132"
             height="174"
-            rx="18"
+            rx="16"
             fill="var(--color-surface)"
             stroke="var(--color-ink)"
             strokeOpacity="0.24"
             strokeWidth="1.5"
           />
 
-          {/* Morphing 3-layer perfume liquid (GPU scaleY) */}
+          {/* Morphing 3-layer perfume liquid (weighted SPRING_LUXURY_MORPH) */}
           <m.g
             animate={{ scaleY: fillScale }}
-            transition={SPRING_MORPH}
+            transition={SPRING_LUXURY_MORPH}
             style={{ transformOrigin: '110px 244px' }}
           >
-            <rect x="50" y="96" width="120" height="148" rx="12" fill="url(#fng-liquid-grad)" />
+            <rect x="50" y="96" width="120" height="148" rx="10" fill="url(#fng-liquid-grad)" />
             <path
               d="M52 104 Q82 98 110 104 T168 104"
               fill="none"
@@ -153,12 +208,38 @@ export default function BottlePreview({
           </m.g>
 
           {/* Glass reflection overlay */}
-          <rect x="48" y="82" width="124" height="166" rx="14" fill="url(#fng-glass-shine)" />
+          <rect x="48" y="82" width="124" height="166" rx="12" fill="url(#fng-glass-shine)" />
+
+          {/* 550ms Diagonal Glass Specular Light Sweep on note / size change */}
+          <g clipPath="url(#fng-glass-clip)" style={{ pointerEvents: 'none' }}>
+            {sweepKey > 0 && (
+              <m.rect
+                key={sweepKey}
+                x="-60"
+                y="60"
+                width="64"
+                height="220"
+                fill="url(#fng-specular-sweep)"
+                initial={{ x: -80, opacity: 0.9 }}
+                animate={{ x: 260, opacity: 0 }}
+                transition={{ duration: 0.55, ease: SILK_EASE }}
+                style={{ transform: 'skewX(-18deg)' }}
+              />
+            )}
+          </g>
 
           {/* Thick glass base */}
-          <rect x="50" y="232" width="120" height="14" rx="6" fill="var(--color-paper)" fillOpacity="0.68" />
+          <rect
+            x="50"
+            y="232"
+            width="120"
+            height="14"
+            rx="6"
+            fill="var(--color-paper)"
+            fillOpacity="0.68"
+          />
 
-          {/* Minimalist engraved paper label */}
+          {/* Minimalist embossed paper label */}
           <rect
             x="58"
             y="114"
@@ -170,8 +251,8 @@ export default function BottlePreview({
             strokeWidth="1"
           />
 
-          {/* Citrus Gold editorial rule */}
-          <rect x="94" y="124" width="32" height="2.5" rx="1.25" fill="var(--color-gold)" />
+          {/* Monochrome editorial rule */}
+          <rect x="94" y="124" width="32" height="2" rx="1" fill="var(--color-ink)" />
 
           <text
             x="110"
@@ -185,38 +266,46 @@ export default function BottlePreview({
             FRESH &amp; GO
           </text>
 
-          <text
-            x="110"
-            y="160"
-            textAnchor="middle"
-            fontSize={displayName.length > 16 ? '9.8' : '11.5'}
-            fontWeight="700"
-            fill="var(--color-ink)"
+          {/* Embossed paper label cross-fade (220ms SILK_EASE) */}
+          <m.g
+            key={labelKey}
+            initial={{ opacity: 0.45 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.22, ease: SILK_EASE }}
           >
-            {displayName}
-          </text>
+            <text
+              x="110"
+              y="160"
+              textAnchor="middle"
+              fontSize={displayName.length > 16 ? '9.8' : '11.5'}
+              fontWeight="700"
+              fill="var(--color-ink)"
+            >
+              {displayName}
+            </text>
 
-          <text x="110" y="176" textAnchor="middle" fontSize="7.5" fill="var(--color-muted)">
-            {displaySub.length > 26 ? `${displaySub.slice(0, 25)}...` : displaySub}
-          </text>
+            <text x="110" y="176" textAnchor="middle" fontSize="7.5" fill="var(--color-muted)">
+              {displaySub.length > 26 ? `${displaySub.slice(0, 25)}...` : displaySub}
+            </text>
 
-          <line x1="74" y1="188" x2="146" y2="188" stroke="var(--color-line)" strokeWidth="1" />
+            <line x1="74" y1="188" x2="146" y2="188" stroke="var(--color-line)" strokeWidth="1" />
 
-          <text
-            x="110"
-            y="202"
-            textAnchor="middle"
-            fontSize="6.5"
-            fontWeight="700"
-            letterSpacing="0.8"
-            fill="var(--color-ink)"
-          >
-            {CONC_LABEL[concentration]}
-          </text>
+            <text
+              x="110"
+              y="202"
+              textAnchor="middle"
+              fontSize="6.5"
+              fontWeight="700"
+              letterSpacing="0.8"
+              fill="var(--color-ink)"
+            >
+              {CONC_LABEL[concentration]}
+            </text>
 
-          <text x="110" y="212" textAnchor="middle" fontSize="7" fill="var(--color-muted)">
-            {sizeMl} ML · BESPOKE LAB
-          </text>
+            <text x="110" y="212" textAnchor="middle" fontSize="7" fill="var(--color-muted)">
+              {sizeMl} ML / BESPOKE LAB
+            </text>
+          </m.g>
         </svg>
       </div>
     </div>

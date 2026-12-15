@@ -76,7 +76,7 @@ export default function AuthModal() {
             <div>
               <strong>{user.name}</strong>
               <small>
-                {user.handle} · {ROLE_LABELS[user.role] ?? user.role}
+                {user.handle} / {ROLE_LABELS[user.role] ?? user.role}
               </small>
             </div>
             <span className="auth-credit-pill">

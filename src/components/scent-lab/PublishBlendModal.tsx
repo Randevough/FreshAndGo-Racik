@@ -80,16 +80,20 @@ export default function PublishBlendModal({
       >
         <strong className="text-sm">{labelName}</strong>
         <span className="text-muted tabular-nums">
-          {sizeMl} ml · {concentration}
+          {sizeMl} ml / {concentration}
         </span>
         <span className="text-muted tabular-nums">
-          {composition.top.pct}% {topNote?.name} · {composition.middle.pct}% {midNote?.name} ·{' '}
+          {composition.top.pct}% {topNote?.name}, {composition.middle.pct}% {midNote?.name},{' '}
           {composition.base.pct}% {baseNote?.name}
         </span>
         {remixSource && (
           <span
-            className="inline-flex w-fit px-2 py-0.5 rounded-full font-semibold mt-1"
-            style={{ background: 'var(--color-peony-soft)', color: 'var(--color-peony-ink)' }}
+            className="inline-flex w-fit px-2 py-0.5 rounded-[6px] font-semibold mt-1"
+            style={{
+              background: 'var(--color-surface-muted)',
+              color: 'var(--color-muted)',
+              border: '1px solid var(--color-line)',
+            }}
           >
             Remix dari {remixSource.name} ({remixSource.creatorHandle})
           </span>

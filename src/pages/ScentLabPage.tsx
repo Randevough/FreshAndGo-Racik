@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { m } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BookmarkSimpleIcon as Bookmark } from '@phosphor-icons/react/dist/csr/BookmarkSimple'
 import { CaretDownIcon as CaretDown } from '@phosphor-icons/react/dist/csr/CaretDown'
@@ -8,7 +8,7 @@ import { ShuffleIcon as Shuffle } from '@phosphor-icons/react/dist/csr/Shuffle'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { SparkleIcon as Sparkle } from '@phosphor-icons/react/dist/csr/Sparkle'
 import { PRICING_CONFIG } from '../data/seed'
-import { SPRING_PILL } from '../lib/motion'
+import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import {
   calculateCustomPrice,
   formatRupiah,
@@ -178,7 +178,7 @@ export default function ScentLabPage() {
   const baseNote = notes.find((n) => n.id === composition.base.noteId) ?? notesByLayer.base[0]
 
   const dominantColor = useMemo(() => {
-    if (!topNote || !midNote || !baseNote) return 'var(--color-fresh)'
+    if (!topNote || !midNote || !baseNote) return 'var(--color-line-strong)'
     const maxPct = Math.max(composition.top.pct, composition.middle.pct, composition.base.pct)
     if (composition.middle.pct === maxPct) return midNote.colorHex
     if (composition.base.pct === maxPct) return baseNote.colorHex
@@ -466,33 +466,43 @@ export default function ScentLabPage() {
         </div>
       )}
 
-      {toast && (
-        <div className={`scent-lab-toast is-${toast.type}`} role="status" aria-live="polite">
-          <span>{toast.message}</span>
-          <div className="flex items-center gap-3">
-            {toast.message.includes('Unified Cart') && (
-              <Link to="/cart" className="text-link">
-                Lihat Cart
-              </Link>
-            )}
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ minHeight: 32, padding: '4px 8px' }}
-              onClick={() => setToast(null)}
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <m.div
+            className={`scent-lab-toast is-${toast.type}`}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: SILK_EASE }}
+          >
+            <span>{toast.message}</span>
+            <div className="flex items-center gap-3">
+              {toast.message.includes('Unified Cart') && (
+                <Link to="/cart" className="text-link">
+                  Lihat Cart
+                </Link>
+              )}
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ minHeight: 32, padding: '4px 8px' }}
+                onClick={() => setToast(null)}
+              >
+                Tutup
+              </button>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       <div className="scent-lab-grid">
         <div className="scent-lab-panel">
           <div className="scent-lab-section">
             <div className="scent-lab-section-head">
               <h2>1. Pilih 3 Layer Aroma</h2>
-              <span>1 Top · 1 Heart · 1 Base</span>
+              <span>1 Top / 1 Heart / 1 Base</span>
             </div>
 
             <div className="layer-tabs" role="tablist" aria-label="Pilih layer aroma">
@@ -512,8 +522,8 @@ export default function ScentLabPage() {
                     {isSelected && (
                       <m.span
                         layoutId="fng-lab-layer-pill"
-                        className={`layer-tab-bg is-${layer.key}`}
-                        transition={SPRING_PILL}
+                        className="layer-tab-bg"
+                        transition={SPRING_SILK_PILL}
                       />
                     )}
                     <span className="layer-tab-top">
@@ -569,8 +579,8 @@ export default function ScentLabPage() {
             <div className="scent-lab-section-head">
               <h2>2. Proporsi Piramida (Auto-Normalize 100%)</h2>
               <span>
-                Total: {composition.top.pct + composition.middle.pct + composition.base.pct}% ·{' '}
-                {pricing.totalEssenceMl.toFixed(2)} ml bibit murni
+                Total: {composition.top.pct + composition.middle.pct + composition.base.pct}% (
+                {pricing.totalEssenceMl.toFixed(2)} ml bibit murni)
               </span>
             </div>
 
@@ -642,7 +652,7 @@ export default function ScentLabPage() {
                       <m.span
                         layoutId="fng-lab-size-pill"
                         className="choice-card-bg"
-                        transition={SPRING_PILL}
+                        transition={SPRING_SILK_PILL}
                       />
                     )}
                     <strong>{b.sizeMl} ml</strong>
@@ -667,7 +677,7 @@ export default function ScentLabPage() {
                       <m.span
                         layoutId="fng-lab-conc-pill"
                         className="choice-card-bg"
-                        transition={SPRING_PILL}
+                        transition={SPRING_SILK_PILL}
                       />
                     )}
                     <strong>
@@ -746,7 +756,7 @@ export default function ScentLabPage() {
                 <div>
                   <span className="text-xs text-muted block">Total Harga Dynamic</span>
                   <span className="text-xs text-muted tabular-nums">
-                    {sizeMl} ml · {concentration} ({Math.round(pricing.oilRatio * 100)}% bibit)
+                    {sizeMl} ml / {concentration} ({Math.round(pricing.oilRatio * 100)}% bibit)
                   </span>
                 </div>
                 <strong>

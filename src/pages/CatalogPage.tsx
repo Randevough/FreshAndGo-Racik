@@ -184,7 +184,7 @@ export default function CatalogPage() {
       {/* Custom Scent Lab Banner */}
       <div
         className="mb-8 p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4"
-        style={{ background: 'var(--color-accent-soft)', borderColor: 'var(--color-line)' }}
+        style={{ background: 'var(--color-surface)', borderColor: 'var(--color-line)' }}
       >
         <div className="flex items-center gap-3">
           <Flask size={24} aria-hidden="true" />
@@ -255,8 +255,8 @@ export default function CatalogPage() {
           {filtered.length ? (
             <>
               <div className="product-grid catalog-product-grid">
-                {filtered.slice(0, limit).map((p) => (
-                  <ProductCard key={p.id} product={p} catalog />
+                {filtered.slice(0, limit).map((p, idx) => (
+                  <ProductCard key={p.id} product={p} catalog index={idx} />
                 ))}
               </div>
               <div className="catalog-load-more">

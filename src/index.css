@@ -1,37 +1,40 @@
 @import "tailwindcss";
 @theme {
+  /* Typography */
   --font-sans: "Manrope", sans-serif;
 
-  /* Neutrals (70%) */
+  /* Monochrome Atelier Chrome (95%) */
   --color-paper: #FAF9F5;
   --color-surface: #FFFFFF;
   --color-surface-muted: #F1EFE8;
   --color-line: #DCDAD0;
+  --color-line-strong: #B8B5AA;
   --color-ink: #111210;
   --color-muted: #53564E;
 
-  /* Brand Trio — Logo Hexes + Accessible Tints & Inks (20% / 10%) */
-  --color-fresh: #67CFF6;
-  --color-fresh-soft: #E6F7FE;
-  --color-fresh-ink: #0B4F6C;
-
-  --color-peony: #E691B6;
-  --color-peony-soft: #FDEBF3;
-  --color-peony-ink: #7A1F4B;
-
+  /* Special Highlight (Creator Credit Only) */
   --color-gold: #F2CB16;
   --color-gold-hover: #DFB90D;
   --color-gold-soft: #FFF6D1;
   --color-gold-ink: #5C4700;
 
-  /* Semantic Status */
+  /* Refined Micro-Interaction & Semantic Status */
+  --color-rose-muted: #9E476A;
   --color-success: #1F6A4A;
   --color-danger: #B4322A;
+  --color-danger-soft: #FDECEC;
 
-  /* Legacy Alias Map */
+  /* Shape Tokens (Editorial Soft-Square) */
+  --radius-badge: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-hero: 16px;
+  --radius-round: 999px;
+
+  /* Legacy Aliases (Carbon Primary Anchor) */
   --color-accent: var(--color-ink);
   --color-accent-hover: #262823;
-  --color-accent-soft: var(--color-gold-soft);
+  --color-accent-soft: var(--color-surface-muted);
   --color-accent-selected: var(--color-ink);
   --color-accent-focus: var(--color-ink);
 }
@@ -42,8 +45,8 @@
  --weight-regular:400; --weight-medium:500; --weight-strong:650;
  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px;
  --space-8:32px; --space-12:48px; --space-16:64px; --space-24:96px;
- --motion-micro:200ms; --motion-entrance:480ms; --motion-stagger:64ms; --motion-ease:cubic-bezier(.22,1,.36,1);
- --radius-hero:24px; --radius-control:8px;
+ --motion-micro:220ms; --motion-entrance:520ms; --motion-stagger:55ms; --motion-ease:cubic-bezier(.22,1,.36,1);
+ --radius-hero:16px; --radius-control:8px;
  --color-footer-muted:#c5c7bc; --color-footer-line:#404239;
 }
 @media(min-width:768px) { :root { --type-h1:3rem; --type-h2:2.5rem; --type-h3:1.5rem; } }
@@ -745,19 +748,25 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 }
 
 /* ==========================================================================
-   Pop-Atelier Hybrid Design System (DESIGN.md)
+   Monochrome Atelier & Editorial Soft-Square Design System (DESIGN.md v2)
    ========================================================================== */
 :root {
-  --radius-pill: 999px;
-  --radius-card: 14px;
-  --radius-control: 10px;
-  --radius-modal: 20px;
-  --radius-hero: 24px;
+  --radius-badge: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-modal: 12px;
+  --radius-hero: 16px;
+  --radius-round: 999px;
+  --radius-pill: var(--radius-control);
 }
 
 .btn {
   border-radius: var(--radius-control);
-  transition: background 180ms var(--motion-ease), color 180ms var(--motion-ease), border-color 180ms var(--motion-ease), transform 180ms var(--motion-ease);
+  transition: background 220ms var(--motion-ease), color 220ms var(--motion-ease), border-color 220ms var(--motion-ease), transform 220ms var(--motion-ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .btn-primary {
@@ -788,7 +797,7 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 }
 
 .input {
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
   border-color: var(--color-line);
 }
 
@@ -814,12 +823,12 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   display: inline-flex;
   align-items: center;
   padding: 8px 13px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   font-size: var(--type-small);
   font-weight: var(--weight-medium);
   color: var(--color-muted);
   text-decoration: none;
-  transition: color 180ms var(--motion-ease);
+  transition: color 220ms var(--motion-ease);
   z-index: 1;
 }
 
@@ -835,7 +844,7 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 .header-nav-pill {
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--color-ink);
   z-index: -1;
 }
@@ -878,13 +887,21 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   gap: 8px;
   min-height: 44px;
   padding: 6px 12px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-line);
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: var(--type-small);
   font-weight: var(--weight-strong);
   text-decoration: none;
+  transition: border-color 220ms var(--motion-ease), background 220ms var(--motion-ease);
+}
+
+@media (hover: hover) {
+  .cart-link:hover {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-muted);
+  }
 }
 
 .cart-count {
@@ -893,7 +910,7 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   min-width: 22px;
   height: 22px;
   padding-inline: 6px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-badge);
   background: var(--color-ink);
   color: #FFFFFF;
   font-size: 11px;
@@ -906,14 +923,21 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   color: var(--color-muted);
 }
 
-/* ProductCard editorial polish */
+/* ProductCard luxury editorial hover */
 .product-card {
-  transition: transform 180ms var(--motion-ease);
+  transition: transform 220ms var(--motion-ease), border-color 220ms var(--motion-ease);
+}
+
+.product-image img {
+  transition: transform 220ms var(--motion-ease);
 }
 
 @media (hover: hover) {
   .product-card:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+  }
+  .product-card:hover .product-image img {
+    transform: scale(1.02);
   }
   .product-card:hover .arrow-up-right {
     transform: translate(2px, -2px);
@@ -927,14 +951,14 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 .product-tag {
   background: var(--color-ink);
   color: #FFFFFF;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-badge);
   padding: 4px 10px;
   font-size: 11px;
   letter-spacing: 0.02em;
 }
 
 .arrow-motion {
-  transition: transform 180ms var(--motion-ease);
+  transition: transform 220ms var(--motion-ease);
 }
 
 /* Footer Gold CTA for high contrast on dark Carbon surface */
@@ -984,11 +1008,11 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   height: 44px;
   min-width: 44px;
   min-height: 44px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-ink);
-  transition: background 180ms var(--motion-ease);
+  transition: background 220ms var(--motion-ease);
 }
 
 @media (hover: hover) {

@@ -62,9 +62,9 @@ export default function ModalShell({
             ref={panelRef}
             tabIndex={-1}
             className="fng-modal-panel outline-none"
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={{ opacity: 0, scale: 0.98, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            exit={{ opacity: 0, scale: 0.98, y: 10 }}
             transition={MODAL_PANEL_TRANSITION}
           >
             <div className="auth-modal-head">

@@ -17,9 +17,9 @@
 .pdp-variant strong { padding-right:var(--space-4); font-size:var(--type-body); }
 .pdp-variant-price { font-size:var(--type-small); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .pdp-variant>span:last-child { font-size:var(--type-caption); }
-.pdp-variant.is-selected { background:var(--color-accent-soft); border-color:var(--color-ink); }
+.pdp-variant.is-selected { background:var(--color-surface); border:1.5px solid var(--color-ink); }
 @media(hover:hover) {
-.pdp-variant:not(.is-unavailable):hover { background:var(--color-accent-soft); }}
+.pdp-variant:not(.is-unavailable):hover { background:var(--color-surface-muted); border-color:var(--color-line-strong); }}
 .pdp-variant.is-unavailable { border-style:dashed; cursor:not-allowed; }
 .pdp-price { margin-block:var(--space-6); }
 .pdp-price>div { display:flex; align-items:baseline; flex-wrap:wrap; gap:var(--space-3); }

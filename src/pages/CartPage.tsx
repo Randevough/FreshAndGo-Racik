@@ -80,7 +80,7 @@ export default function CartPage() {
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-accent-soft">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-[6px] border border-line bg-surface-muted text-muted">
                       {TYPE_LABELS[item.type]}
                     </span>
                     {item.creatorHandle && (
@@ -91,7 +91,7 @@ export default function CartPage() {
                     {item.slug ? <Link to={`/produk/${item.slug}`}>{item.name}</Link> : item.name}
                   </h2>
                   <p className="cart-row-meta">
-                    {formatMl(item.sizeMl)} · {item.concentration} · {formatRupiah(item.unitPrice)} /
+                    {formatMl(item.sizeMl)} / {item.concentration} / {formatRupiah(item.unitPrice)} /
                     botol
                   </p>
                   {item.labelSubtitle && (
@@ -101,8 +101,8 @@ export default function CartPage() {
                   )}
                   {item.composition && (
                     <p className="text-xs text-muted mb-2">
-                      {item.composition.top.pct}% {item.composition.top.name} ·{' '}
-                      {item.composition.middle.pct}% {item.composition.middle.name} ·{' '}
+                      {item.composition.top.pct}% {item.composition.top.name},{' '}
+                      {item.composition.middle.pct}% {item.composition.middle.name},{' '}
                       {item.composition.base.pct}% {item.composition.base.name}
                     </p>
                   )}

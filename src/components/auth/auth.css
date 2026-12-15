@@ -29,7 +29,7 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
+  border-radius: var(--radius-badge);
   background: var(--color-ink);
   color: #FFFFFF;
   font-size: var(--type-caption);
@@ -48,8 +48,9 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-badge);
   background: var(--color-gold-soft);
+  border: 1px solid #E8D99B;
   color: var(--color-gold-ink);
   font-size: 11px;
   font-weight: 700;
@@ -127,8 +128,8 @@
 }
 
 .auth-demo-btn[aria-pressed='true'] {
-  background: var(--color-accent-soft);
-  border-color: var(--color-accent-selected);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-ink);
 }
 
 @media (hover: hover) {
@@ -187,7 +188,7 @@
   overflow-y: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   padding: 24px;
   display: grid;
   gap: 18px;

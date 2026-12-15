@@ -10,7 +10,7 @@ import { ShoppingBagIcon } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { BookOpenTextIcon } from '@phosphor-icons/react/dist/csr/BookOpenText'
 import { useStoreData } from '../store/storeData'
 import { assetUrl } from '../lib/assets'
-import { MICRO_EASE } from '../lib/motion'
+import { MASK_REVEAL, SILK_EASE } from '../lib/motion'
 import { calculateCustomPrice, formatRupiah, getNoteById } from '../lib/scentPricing'
 import ProductCard from '../components/ProductCard'
 import '../components/landing-fng.css'
@@ -41,12 +41,14 @@ export default function LandingPage() {
         <div className="wrap">
           <section className="hero" aria-labelledby="hero-title">
             <div className="hero-copy">
-              <div className="fng-layer-strip" aria-label="3 layer aroma Fresh & Go">
-                <span className="fng-layer-pill is-top">Top · Fresh Aqua</span>
-                <span className="fng-layer-pill is-heart">Heart · Peony</span>
-                <span className="fng-layer-pill is-base">Base · Citrus Gold</span>
-              </div>
-              <h1 id="hero-title">Racik Wangimu, Siap Melangkah.</h1>
+              <m.h1
+                id="hero-title"
+                variants={MASK_REVEAL}
+                initial="initial"
+                animate="animate"
+              >
+                Racik Wangimu, Siap Melangkah.
+              </m.h1>
               <p>
                 Ciptakan parfum 3-layer custom di Scent Lab, pilih racikan favorit komunitas di
                 Community Vault, atau bawa pulang koleksi Signature ready-to-wear.
@@ -63,22 +65,27 @@ export default function LandingPage() {
               </Link>
             </div>
             <figure className="hero-media">
-              <img
-                src={assetUrl('images/hero_atelier.webp')}
-                alt="Atelier parfum Fresh & Go dengan botol dan bahan aromatik"
-                width="1200"
-                height="896"
-                fetchPriority="high"
-                decoding="async"
-              />
+              <div className="fng-hero-media-frame">
+                <m.img
+                  src={assetUrl('images/hero_atelier.webp')}
+                  alt="Atelier parfum Fresh & Go dengan botol dan bahan aromatik"
+                  width="1200"
+                  height="896"
+                  fetchPriority="high"
+                  decoding="async"
+                  initial={{ scale: 1.04, opacity: 0.92 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.7, ease: SILK_EASE }}
+                />
+              </div>
               <figcaption className="hero-wholesale-badge">
                 <strong>Scent Lab 3-Layer</strong>
-                <span>Top · Middle · Base Notes auto-normalize 100%</span>
+                <span>Top / Middle / Base Notes auto-normalize 100%</span>
               </figcaption>
             </figure>
             <div className="hero-engagement">
               <p className="hero-rule">
-                Mulai Rp 106.500 · 18 bibit parfum pilihan (Essential, Artisan, Reserve)
+                Mulai Rp 106.500 — 18 bibit parfum pilihan (Essential, Artisan, Reserve)
                 <br />
                 Publish racikanmu &amp; dapatkan Creator Credit Rp 10.000 per botol terjual
               </p>
@@ -144,7 +151,7 @@ export default function LandingPage() {
                 key={step.num}
                 className="fng-step-card"
                 {...revealProps}
-                transition={{ duration: 0.24, delay: idx * 0.05, ease: MICRO_EASE }}
+                transition={{ duration: 0.28, delay: idx * 0.055, ease: SILK_EASE }}
               >
                 <span className="fng-step-num">{step.num}</span>
                 <h3>{step.title}</h3>
@@ -184,30 +191,30 @@ export default function LandingPage() {
                   key={blend.id}
                   className="fng-blend-preview"
                   {...revealProps}
-                  transition={{ duration: 0.24, delay: idx * 0.05, ease: MICRO_EASE }}
+                  transition={{ duration: 0.28, delay: idx * 0.055, ease: SILK_EASE }}
                 >
                   <div className="fng-blend-meta">
                     <span>{blend.creatorHandle}</span>
-                    <span className="fng-badge fng-badge-accent">{blend.occasion}</span>
+                    <span className="fng-badge">{blend.occasion}</span>
                   </div>
                   <h3 className="text-xl">{blend.name}</h3>
                   <div className="fng-ratio-bar" aria-label="Proporsi 3 layer aroma">
                     <div
                       style={{
                         width: `${blend.composition.top.pct}%`,
-                        backgroundColor: topNote?.colorHex ?? 'var(--color-fresh)',
+                        backgroundColor: topNote?.colorHex ?? 'var(--color-line-strong)',
                       }}
                     />
                     <div
                       style={{
                         width: `${blend.composition.middle.pct}%`,
-                        backgroundColor: midNote?.colorHex ?? 'var(--color-peony)',
+                        backgroundColor: midNote?.colorHex ?? 'var(--color-line-strong)',
                       }}
                     />
                     <div
                       style={{
                         width: `${blend.composition.base.pct}%`,
-                        backgroundColor: baseNote?.colorHex ?? 'var(--color-gold)',
+                        backgroundColor: baseNote?.colorHex ?? 'var(--color-line-strong)',
                       }}
                     />
                   </div>
@@ -228,7 +235,7 @@ export default function LandingPage() {
                     <div>
                       <strong className="block">{formatRupiah(price)}</strong>
                       <span className="text-xs text-muted">
-                        {blend.recommendedSize} ml · {blend.recommendedConcentration}
+                        {blend.recommendedSize} ml / {blend.recommendedConcentration}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted">
@@ -297,7 +304,7 @@ export default function LandingPage() {
                 key={promo.code}
                 className="fng-promo-card"
                 {...revealProps}
-                transition={{ duration: 0.24, delay: idx * 0.05, ease: MICRO_EASE }}
+                transition={{ duration: 0.28, delay: idx * 0.055, ease: SILK_EASE }}
               >
                 <span className="fng-promo-code">{promo.code}</span>
                 <p className="text-sm text-muted">{promo.description}</p>

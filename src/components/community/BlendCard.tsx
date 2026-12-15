@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowsClockwiseIcon as RemixIcon } from '@phosphor-icons/react/dist/csr/ArrowsClockwise'
 import { HeartIcon as Heart } from '@phosphor-icons/react/dist/csr/Heart'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
-import { MICRO_EASE, SPRING_POP } from '../../lib/motion'
+import { SILK_EASE, SPRING_TACTILE_POP } from '../../lib/motion'
 import { calculateCustomPrice, formatRupiah } from '../../lib/scentPricing'
 import { Button } from '../ui'
 import type { CommunityBlend, PerfumeNote } from '../../types'
@@ -13,6 +13,7 @@ interface BlendCardProps {
   blend: CommunityBlend
   notes: PerfumeNote[]
   liked: boolean
+  index?: number
   onToggleLike: (blendId: string) => void
   onQuickBuy: (blend: CommunityBlend) => void
 }
@@ -21,6 +22,7 @@ export default function BlendCard({
   blend,
   notes,
   liked,
+  index = 0,
   onToggleLike,
   onQuickBuy,
 }: BlendCardProps) {
@@ -47,15 +49,21 @@ export default function BlendCard({
   return (
     <m.article
       layout="position"
-      transition={{ duration: 0.2, ease: MICRO_EASE }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.22,
+        delay: Math.min(index, 5) * 0.035,
+        ease: SILK_EASE,
+      }}
       className="blend-card"
     >
       <div className="blend-card-top">
         <div className="blend-card-badges">
-          <span className="blend-badge is-fresh">{blend.occasion}</span>
+          <span className="blend-badge">{blend.occasion}</span>
           <span className="blend-badge">{blend.dominantFamily}</span>
           {blend.isRemix && blend.remixedFrom && (
-            <span className="blend-badge is-remix">
+            <span className="blend-badge">
               <RemixIcon size={12} aria-hidden="true" /> Remixed from{' '}
               {blend.remixedFrom.creatorHandle}
             </span>
@@ -77,19 +85,19 @@ export default function BlendCard({
         <span
           style={{
             width: `${blend.composition.top.pct}%`,
-            background: topNote?.colorHex ?? 'var(--color-fresh)',
+            background: topNote?.colorHex ?? 'var(--color-line-strong)',
           }}
         />
         <span
           style={{
             width: `${blend.composition.middle.pct}%`,
-            background: midNote?.colorHex ?? 'var(--color-peony)',
+            background: midNote?.colorHex ?? 'var(--color-line-strong)',
           }}
         />
         <span
           style={{
             width: `${blend.composition.base.pct}%`,
-            background: baseNote?.colorHex ?? 'var(--color-gold)',
+            background: baseNote?.colorHex ?? 'var(--color-line-strong)',
           }}
         />
       </div>
@@ -130,15 +138,15 @@ export default function BlendCard({
                 initial={{ opacity: 0.9, scale: 0.85 }}
                 animate={{ opacity: 0, scale: 1.35 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.28, ease: MICRO_EASE }}
+                transition={{ duration: 0.28, ease: SILK_EASE }}
               />
             )}
           </AnimatePresence>
           <m.span
             key={`${liked}-${blend.likes}`}
             initial={{ scale: 0.85 }}
-            animate={{ scale: liked ? [1.25, 1] : 1 }}
-            transition={SPRING_POP}
+            animate={{ scale: liked ? [1.22, 1] : 1 }}
+            transition={SPRING_TACTILE_POP}
             className="inline-flex"
           >
             <Heart size={14} weight={liked ? 'fill' : 'regular'} aria-hidden="true" />
@@ -155,7 +163,7 @@ export default function BlendCard({
       <div className="blend-card-price-row">
         <strong>{formatRupiah(pricing.finalPrice)}</strong>
         <span>
-          {blend.recommendedSize} ml · {blend.recommendedConcentration}
+          {blend.recommendedSize} ml / {blend.recommendedConcentration}
         </span>
       </div>
 

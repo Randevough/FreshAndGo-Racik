@@ -1,5 +1,7 @@
+import { m } from 'framer-motion'
 import { ArrowUpRightIcon as ArrowUpRight } from '@phosphor-icons/react/dist/csr/ArrowUpRight'
 import { Link } from 'react-router-dom'
+import { SILK_EASE } from '../lib/motion'
 import type { Product } from '../types'
 import { formatMl, formatPrice, getStartingVariant, getVariantPrice, isPromoActive } from '../lib/pricing'
 import { useNow } from '../lib/useNow'
@@ -8,9 +10,11 @@ import { ProductImage } from './ui'
 export default function ProductCard({
   product,
   catalog = false,
+  index = 0,
 }: {
   product: Product
   catalog?: boolean
+  index?: number
 }) {
   const now = useNow()
   const variant = getStartingVariant(product, now)
@@ -26,7 +30,17 @@ export default function ProductCard({
 
   if (catalog) {
     return (
-      <article className="product-card">
+      <m.article
+        layout="position"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: 0.22,
+          delay: Math.min(index, 5) * 0.035,
+          ease: SILK_EASE,
+        }}
+        className="product-card"
+      >
         <Link
           to={`/produk/${product.slug}`}
           aria-label={`Lihat ${product.name}`}
@@ -37,13 +51,13 @@ export default function ProductCard({
         </Link>
         <div className="catalog-card-body">
           <p className="catalog-card-gender">
-            {product.family} · {product.gender}
+            {product.family} / {product.gender}
           </p>
           <Link to={`/produk/${product.slug}`} className="product-card-title">
             <h3>{product.name}</h3>
             <ArrowUpRight className="arrow-motion arrow-up-right" aria-hidden="true" size={18} />
           </Link>
-          <p className="product-card-notes">{product.occasions.slice(0, 2).join(' · ')}</p>
+          <p className="product-card-notes">{product.occasions.slice(0, 2).join(', ')}</p>
           <div className="catalog-card-purchase">
             {price}
             <p className="catalog-card-sizes tabular-nums">
@@ -54,7 +68,7 @@ export default function ProductCard({
             </p>
           </div>
         </div>
-      </article>
+      </m.article>
     )
   }
 

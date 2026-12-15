@@ -85,7 +85,7 @@ export default function DemoAccountSwitcher() {
               <>
                 <strong>{currentUser.name}</strong>
                 <span>
-                  {currentUser.handle} · {ROLE_LABELS[currentUser.role] ?? currentUser.role}
+                  {currentUser.handle} / {ROLE_LABELS[currentUser.role] ?? currentUser.role}
                 </span>
                 <span className="mt-1">
                   Creator Credit: <strong>{formatRupiah(currentUser.creatorCredit)}</strong>
@@ -115,7 +115,7 @@ export default function DemoAccountSwitcher() {
                 <div>
                   <strong>{user.name}</strong>
                   <small>
-                    {user.handle} · {ROLE_LABELS[user.role] ?? user.role}
+                    {user.handle} / {ROLE_LABELS[user.role] ?? user.role}
                   </small>
                 </div>
                 <span className="auth-credit-pill">

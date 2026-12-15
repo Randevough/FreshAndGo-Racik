@@ -74,7 +74,7 @@ function ProductDetail({ product }: { product: Product }) {
         <figure className="pdp-photo">
           <ProductImage product={product} compact />
           <figcaption>
-            {product.brand} · {product.concentration} · {product.family}
+            {product.brand} / {product.concentration} / {product.family}
           </figcaption>
         </figure>
         <div className="pdp-info">
@@ -90,7 +90,7 @@ function ProductDetail({ product }: { product: Product }) {
             {product.occasions.map((occ) => (
               <span
                 key={occ}
-                className="text-xs font-semibold px-3 py-1 rounded-full"
+                className="text-xs font-semibold px-2.5 py-1 rounded-[6px] border border-line text-muted"
                 style={{ background: 'var(--color-surface-muted)' }}
               >
                 {occ}
@@ -160,7 +160,7 @@ function ProductDetail({ product }: { product: Product }) {
 
           {selected && canAdd && (
             <p className="pdp-total">
-              {quantity} × {formatMl(selected.sizeMl)} · Subtotal{' '}
+              {quantity} × {formatMl(selected.sizeMl)} — Subtotal{' '}
               <strong>{formatPrice(price * quantity)}</strong>
             </p>
           )}

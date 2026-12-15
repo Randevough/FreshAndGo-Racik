@@ -369,8 +369,8 @@ export default function CheckoutPage() {
                     {item.name} × {item.quantity}
                   </strong>
                   <span className="text-muted">
-                    {item.sizeMl} ml · {item.concentration}
-                    {item.creatorHandle ? ` · ${item.creatorHandle}` : ''}
+                    {item.sizeMl} ml / {item.concentration}
+                    {item.creatorHandle ? ` / ${item.creatorHandle}` : ''}
                   </span>
                 </div>
                 <strong>{formatRupiah(item.unitPrice * item.quantity)}</strong>

@@ -13,7 +13,7 @@
 .checkout-card {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   padding: var(--space-6);
   display: grid;
   gap: var(--space-4);
@@ -41,15 +41,15 @@
   width: 100%;
   text-align: left;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-line);
   background: var(--color-paper);
   font-size: var(--type-small);
 }
 
 .shipping-option[aria-pressed='true'] {
-  background: var(--color-accent-soft);
-  border-color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-ink);
 }
 
 .shipping-option strong {
@@ -77,7 +77,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px dashed var(--color-line);
   background: var(--color-paper);
   font-size: var(--type-caption);
@@ -175,7 +175,7 @@
 
 .pay-method-tab {
   padding: 10px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-line);
   background: var(--color-paper);
   font-size: var(--type-caption);
@@ -184,8 +184,8 @@
 }
 
 .pay-method-tab[aria-selected='true'] {
-  background: var(--color-accent-soft);
-  border-color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-ink);
 }
 
 .pay-panel {
@@ -229,7 +229,7 @@
 
 .order-step-bar {
   height: 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--color-surface-muted);
 }
 
@@ -238,7 +238,7 @@
 }
 
 .order-step.is-active .order-step-bar {
-  background: var(--color-gold);
+  background: var(--color-ink);
 }
 
 .order-step.is-done,

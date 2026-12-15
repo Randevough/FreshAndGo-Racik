@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { m } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PlusIcon as Plus } from '@phosphor-icons/react/dist/csr/Plus'
-import { SPRING_PILL } from '../lib/motion'
+import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/storeData'
@@ -206,24 +206,34 @@ export default function CommunityPage() {
         </Link>
       </div>
 
-      {toast && (
-        <div className="scent-lab-toast is-success" role="status" aria-live="polite">
-          <span>{toast}</span>
-          <div className="flex items-center gap-3">
-            <Link to="/cart" className="text-link">
-              Buka Cart
-            </Link>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ minHeight: 32, padding: '4px 8px' }}
-              onClick={() => setToast(null)}
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <m.div
+            className="scent-lab-toast is-success"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: SILK_EASE }}
+          >
+            <span>{toast}</span>
+            <div className="flex items-center gap-3">
+              <Link to="/cart" className="text-link">
+                Buka Cart
+              </Link>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ minHeight: 32, padding: '4px 8px' }}
+                onClick={() => setToast(null)}
+              >
+                Tutup
+              </button>
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {/* 6 Required Filter Tabs with layoutId sliding pill + 375px scroll-snap */}
       <div className="community-tabs fng-pill-rail" role="tablist" aria-label="Filter tab Community Vault">
@@ -242,7 +252,7 @@ export default function CommunityPage() {
                 <m.span
                   layoutId="fng-community-tab"
                   className="community-tab-bg"
-                  transition={SPRING_PILL}
+                  transition={SPRING_SILK_PILL}
                 />
               )}
               <span>{tab.label}</span>
@@ -330,11 +340,12 @@ export default function CommunityPage() {
         </EmptyState>
       ) : (
         <div className="community-grid">
-          {filteredBlends.map((blend) => (
+          {filteredBlends.map((blend, idx) => (
             <BlendCard
               key={blend.id}
               blend={blend}
               notes={notes}
+              index={idx}
               liked={Boolean(currentUser && blend.likedBy.includes(currentUser.id))}
               onToggleLike={handleToggleLike}
               onQuickBuy={(b) => setQuickBuyBlend(b)}

@@ -59,10 +59,10 @@ export default function QuickBuyModal({
       open={Boolean(blend && pricing)}
       onClose={onClose}
       titleId="quick-buy-title"
-      title={blend ? `1-Click Buy · ${blend.name}` : '1-Click Buy'}
+      title={blend ? `1-Click Buy - ${blend.name}` : '1-Click Buy'}
       subtitle={
         blend
-          ? `Racikan oleh ${blend.creatorHandle} · Rekomendasi kreator: ${blend.recommendedSize} ml ${blend.recommendedConcentration}`
+          ? `Racikan oleh ${blend.creatorHandle} / Rekomendasi kreator: ${blend.recommendedSize} ml ${blend.recommendedConcentration}`
           : undefined
       }
       closeLabel="Tutup modal beli cepat"
@@ -73,8 +73,8 @@ export default function QuickBuyModal({
             className="p-3 rounded-xl text-xs text-muted tabular-nums"
             style={{ background: 'var(--color-paper)', border: '1px solid var(--color-line)' }}
           >
-            {blend.composition.top.pct}% {topNote?.name} · {blend.composition.middle.pct}%{' '}
-            {midNote?.name} · {blend.composition.base.pct}% {baseNote?.name}
+            {blend.composition.top.pct}% {topNote?.name}, {blend.composition.middle.pct}%{' '}
+            {midNote?.name}, {blend.composition.base.pct}% {baseNote?.name}
           </div>
 
           <div className="field">

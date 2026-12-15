@@ -4,11 +4,11 @@ import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/Arr
 import { ListIcon as Menu } from '@phosphor-icons/react/dist/csr/List'
 import { BagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/Bag'
 import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { useCart } from '../../store/cart'
 import { useAuth } from '../../store/auth'
 import { CONFIG } from '../../data/config'
-import { MICRO_EASE, SPRING_PILL, SPRING_POP } from '../../lib/motion'
+import { ROUTE_VARIANTS, SILK_EASE, SPRING_SILK_PILL, SPRING_TACTILE_POP } from '../../lib/motion'
 import BrandSeal from '../BrandSeal'
 import AuthModal from '../auth/AuthModal'
 import DemoAccountSwitcher from '../auth/DemoAccountSwitcher'
@@ -27,6 +27,7 @@ export default function SiteLayout() {
   const { currentUser } = useAuth()
   const [menu, setMenu] = useState(false)
   const { pathname, search } = useLocation()
+  const outlet = useOutlet()
 
   const navLinks =
     currentUser?.role === 'admin'
@@ -97,7 +98,7 @@ export default function SiteLayout() {
                     <m.span
                       layoutId="fng-nav-pill"
                       className="header-nav-pill"
-                      transition={SPRING_PILL}
+                      transition={SPRING_SILK_PILL}
                     />
                   )}
                   <span>{title}</span>
@@ -116,8 +117,8 @@ export default function SiteLayout() {
                 className="cart-count"
                 data-empty={count === 0}
                 initial={{ scale: count > 0 ? 0.85 : 1 }}
-                animate={{ scale: count > 0 ? [1.22, 1] : 1 }}
-                transition={SPRING_POP}
+                animate={{ scale: count > 0 ? [1.2, 1] : 1 }}
+                transition={SPRING_TACTILE_POP}
               >
                 {count}
               </m.span>
@@ -144,7 +145,7 @@ export default function SiteLayout() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: MICRO_EASE }}
+              transition={{ duration: 0.2, ease: SILK_EASE }}
             >
               {navLinks.map(([url, title]) => (
                 <NavLink key={url} to={url} end={url === '/'} onClick={() => setMenu(false)}>
@@ -157,7 +158,17 @@ export default function SiteLayout() {
       </header>
 
       <main id="main" tabIndex={-1} className="outline-none">
-        <Outlet />
+        <AnimatePresence mode="wait" initial={false}>
+          <m.div
+            key={pathname}
+            variants={ROUTE_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            {outlet}
+          </m.div>
+        </AnimatePresence>
       </main>
 
       <footer className="site-footer">
