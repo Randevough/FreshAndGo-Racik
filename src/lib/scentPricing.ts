@@ -42,6 +42,25 @@ export function formatRupiah(amount: number): string {
   return `Rp ${Math.round(amount).toLocaleString('id-ID')}`
 }
 
+export function formatLayerLabel(layer: NoteLayer, variant: 'short' | 'full' = 'full'): string {
+  if (variant === 'short') {
+    if (layer === 'top') return 'TOP'
+    if (layer === 'middle') return 'HEART'
+    return 'BASE'
+  }
+  if (layer === 'top') return 'Top Note'
+  if (layer === 'middle') return 'Heart Note'
+  return 'Base Note'
+}
+
+export function formatConcentrationTag(concentration: string): string {
+  const match = PRICING_CONFIG.concentrations.find(
+    (c) => c.code.toLowerCase() === concentration.trim().toLowerCase(),
+  )
+  if (!match) return concentration
+  return `${match.code} ${Math.round(match.oilRatio * 100)}%`
+}
+
 export function getNoteById(notes: PerfumeNote[], id: string): PerfumeNote | undefined {
   return notes.find((note) => note.id === id)
 }

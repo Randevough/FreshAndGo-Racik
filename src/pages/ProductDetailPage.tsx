@@ -32,6 +32,42 @@ export default function ProductDetailPage() {
   return <ProductDetail key={product.id} product={product} />
 }
 
+const LONGEVITY_BY_CONC: Record<Product['concentration'], string> = {
+  EDT: '4-6 jam',
+  EDP: '6-8 jam',
+  Extrait: '10-12 jam',
+}
+
+const PROJECTION_BY_CONC: Record<Product['concentration'], string> = {
+  EDT: 'Ringan',
+  EDP: 'Sedang',
+  Extrait: 'Kuat',
+}
+
+const FRESH_ACCORDS = new Set(['citrus', 'fresh', 'aquatic', 'green', 'clean', 'aromatic', 'fresh spicy'])
+const WARM_ACCORDS = new Set(['woody', 'amber', 'oud', 'warm spicy', 'smoky', 'leather', 'coffee', 'musky', 'earthy', 'mossy', 'patchouli'])
+const SWEET_ACCORDS = new Set(['sweet', 'vanilla', 'caramel', 'fruity', 'floral', 'white floral', 'rose', 'powdery', 'nutty'])
+
+function computeOlfactiveProfile(product: Product): Array<{ label: string; score: number }> {
+  let fresh = product.family === 'Citrus' || product.family === 'Fresh' ? 42 : 16
+  let warm = product.family === 'Woody' || product.family === 'Oriental / Spicy' ? 42 : 16
+  let sweet = product.family === 'Gourmand' || product.family === 'Floral' ? 42 : 16
+
+  for (const acc of product.accords) {
+    const key = acc.name.toLowerCase()
+    const boost = Math.round(acc.score * 0.52)
+    if (FRESH_ACCORDS.has(key)) fresh = Math.max(fresh, Math.min(96, fresh + boost))
+    if (WARM_ACCORDS.has(key)) warm = Math.max(warm, Math.min(96, warm + boost))
+    if (SWEET_ACCORDS.has(key)) sweet = Math.max(sweet, Math.min(96, sweet + boost))
+  }
+
+  return [
+    { label: 'Fresh', score: Math.min(100, fresh) },
+    { label: 'Warm', score: Math.min(100, warm) },
+    { label: 'Sweet', score: Math.min(100, sweet) },
+  ]
+}
+
 function ProductDetail({ product }: { product: Product }) {
   const now = useNow()
   const { addSignatureItem } = useCart()
@@ -49,9 +85,10 @@ function ProductDetail({ product }: { product: Product }) {
     .filter((a) => Number.isFinite(a.score) && a.score > 0)
     .sort((a, b) => b.score - a.score)
   const strongest = accords[0]?.score || 1
+  const olfactiveBars = computeOlfactiveProfile(product)
   const notes = [
     { label: 'Top notes', description: 'Kesan pertama', content: product.notes.top },
-    { label: 'Middle notes', description: 'Karakter utama', content: product.notes.middle },
+    { label: 'Heart notes', description: 'Karakter utama', content: product.notes.middle },
     { label: 'Base notes', description: 'Dasar aroma tahan lama', content: product.notes.base },
   ]
 
@@ -87,12 +124,41 @@ function ProductDetail({ product }: { product: Product }) {
             <span className="editorial-eyebrow">
               {product.family} / {product.gender}
             </span>
-            <span className="fng-tag-sharp">{product.concentration}</span>
+            <span className="fng-editorial-pill">{product.concentration}</span>
           </div>
           <h1>{product.name}</h1>
           <p className="pdp-description">{product.desc || 'Deskripsi aroma belum tersedia.'}</p>
 
-          <p className="editorial-eyebrow mb-5">{product.occasions.join(' / ')}</p>
+          <div className="pdp-spec-sheet" aria-label="Spesifikasi olfactive parfum">
+            <dl className="pdp-spec-grid">
+              <div>
+                <dt>Ketahanan</dt>
+                <dd>{LONGEVITY_BY_CONC[product.concentration]}</dd>
+              </div>
+              <div>
+                <dt>Proyeksi</dt>
+                <dd>{PROJECTION_BY_CONC[product.concentration]}</dd>
+              </div>
+              <div>
+                <dt>Cocok untuk</dt>
+                <dd>{product.occasions.slice(0, 2).join(' / ')}</dd>
+              </div>
+              <div>
+                <dt>Karakter</dt>
+                <dd>{product.family}</dd>
+              </div>
+            </dl>
+            <div className="pdp-profile-bars" aria-label="Profil aroma Fresh, Warm, Sweet">
+              {olfactiveBars.map((bar) => (
+                <div className="pdp-profile-bar-row" key={bar.label}>
+                  <span className="pdp-profile-bar-label">{bar.label}</span>
+                  <div className="pdp-profile-bar-track" aria-hidden="true">
+                    <div className="pdp-profile-bar-fill" style={{ width: `${bar.score}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
           <fieldset className="pdp-variants">
             <legend>Pilih ukuran botol</legend>

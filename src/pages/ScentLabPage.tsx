@@ -8,10 +8,13 @@ import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react/dist/csr/Ma
 import { ShuffleIcon as Shuffle } from '@phosphor-icons/react/dist/csr/Shuffle'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { SparkleIcon as Sparkle } from '@phosphor-icons/react/dist/csr/Sparkle'
+import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 import { PRICING_CONFIG } from '../data/seed'
 import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import {
   calculateCustomPrice,
+  formatConcentrationTag,
+  formatLayerLabel,
   formatRupiah,
   normalizePyramid,
 } from '../lib/scentPricing'
@@ -167,7 +170,7 @@ export default function ScentLabPage() {
           setActiveLayer(target.layer)
           setToast({
             type: 'success',
-            message: `Ditambahkan dari Scentpedia: ${target.name} (${target.layer.toUpperCase()}).`,
+            message: `Ditambahkan dari Scentpedia: ${target.name} (${formatLayerLabel(target.layer, 'short')}).`,
           })
         }
       }
@@ -490,6 +493,15 @@ export default function ScentLabPage() {
   }
 
   const activeLayerNotes = notesByLayer[activeLayer]
+  const activeSelectedNote =
+    activeLayer === 'top' ? topNote : activeLayer === 'middle' ? midNote : baseNote
+  const activePairingNotes = useMemo(() => {
+    if (!activeSelectedNote?.bestPairings?.length) return []
+    return activeSelectedNote.bestPairings
+      .map((id) => notes.find((n) => n.id === id))
+      .filter((n): n is PerfumeNote => Boolean(n))
+      .slice(0, 3)
+  }, [activeSelectedNote, notes])
   const activeLayerFamilies = useMemo(
     () => Array.from(new Set(activeLayerNotes.map((n) => n.family))),
     [activeLayerNotes],
@@ -625,16 +637,32 @@ export default function ScentLabPage() {
             </div>
 
             <div className="note-picker-toolbar">
-              <div className="note-picker-search">
-                <Search size={14} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Cari bibit pada layer aktif"
-                  placeholder={`Cari ${activeLayerNotes.length} bibit ${activeLayer === 'top' ? 'Top' : activeLayer === 'middle' ? 'Heart' : 'Base'}...`}
-                  value={noteQuery}
-                  onChange={(e) => setNoteQuery(e.target.value)}
-                />
+              <div className="note-picker-search-row">
+                <div className="note-picker-search">
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    type="text"
+                    aria-label="Cari bibit pada layer aktif"
+                    placeholder={`Cari ${activeLayerNotes.length} bibit ${activeLayer === 'top' ? 'Top' : activeLayer === 'middle' ? 'Heart' : 'Base'}...`}
+                    value={noteQuery}
+                    onChange={(e) => setNoteQuery(e.target.value)}
+                  />
+                  {noteQuery.trim() && (
+                    <button
+                      type="button"
+                      className="note-picker-clear"
+                      aria-label="Hapus pencarian bibit"
+                      onClick={() => setNoteQuery('')}
+                    >
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <span className="note-picker-count tabular-nums" aria-live="polite">
+                  {filteredLayerNotes.length}/{activeLayerNotes.length}
+                </span>
               </div>
+
               <div className="note-picker-families" role="group" aria-label="Filter family bibit">
                 <button
                   type="button"
@@ -642,19 +670,36 @@ export default function ScentLabPage() {
                   aria-pressed={noteFamily === 'all'}
                   onClick={() => setNoteFamily('all')}
                 >
-                  Semua ({activeLayerNotes.length})
+                  {noteFamily === 'all' && (
+                    <m.span
+                      layoutId="fng-lab-family-pill"
+                      className="note-family-pill-bg"
+                      transition={SPRING_SILK_PILL}
+                    />
+                  )}
+                  <span>Semua ({activeLayerNotes.length})</span>
                 </button>
-                {activeLayerFamilies.map((fam) => (
-                  <button
-                    key={fam}
-                    type="button"
-                    className="note-family-pill"
-                    aria-pressed={noteFamily === fam}
-                    onClick={() => setNoteFamily(noteFamily === fam ? 'all' : fam)}
-                  >
-                    {fam}
-                  </button>
-                ))}
+                {activeLayerFamilies.map((fam) => {
+                  const isActive = noteFamily === fam
+                  return (
+                    <button
+                      key={fam}
+                      type="button"
+                      className="note-family-pill"
+                      aria-pressed={isActive}
+                      onClick={() => setNoteFamily(isActive ? 'all' : fam)}
+                    >
+                      {isActive && (
+                        <m.span
+                          layoutId="fng-lab-family-pill"
+                          className="note-family-pill-bg"
+                          transition={SPRING_SILK_PILL}
+                        />
+                      )}
+                      <span>{fam}</span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -680,19 +725,34 @@ export default function ScentLabPage() {
                                 style={{ background: note.colorHex }}
                                 aria-hidden="true"
                               />
-                              <span>{note.name}</span>
+                              <span className="note-option-name">{note.name}</span>
+                              {isSelected && (
+                                <Check
+                                  size={13}
+                                  weight="bold"
+                                  className="note-option-check"
+                                  aria-hidden="true"
+                                />
+                              )}
                             </span>
-                            <strong className="note-option-price tabular-nums">
-                              {formatRupiah(note.pricePerMl)}/ml
-                            </strong>
+                            <span className="note-option-meta-right">
+                              {!note.inStock ? (
+                                <span className="fng-status-badge is-danger">
+                                  <span className="fng-status-dot" aria-hidden="true" />
+                                  Habis
+                                </span>
+                              ) : note.tier === 'reserve' ? (
+                                <span className="fng-editorial-pill">Reserve</span>
+                              ) : note.tier === 'artisan' ? (
+                                <span className="fng-editorial-pill">Artisan</span>
+                              ) : null}
+                              <strong className="note-option-price tabular-nums">
+                                {formatRupiah(note.pricePerMl)}/ml
+                              </strong>
+                            </span>
                           </div>
                           <div className="note-option-row2">
                             <span className="note-option-vibe">{note.shortVibe}</span>
-                            {!note.inStock ? (
-                              <span className="fng-tag-danger">Stok Habis</span>
-                            ) : note.tier === 'reserve' ? (
-                              <span className="note-option-reserve">Reserve</span>
-                            ) : null}
                           </div>
                         </button>
                       )
@@ -705,6 +765,42 @@ export default function ScentLabPage() {
                 )}
               </div>
             </div>
+
+            {activePairingNotes.length > 0 && (
+              <div className="lab-pairing-hint" role="note" aria-label="Saran pasangan aroma">
+                <span className="lab-pairing-label">Serasi dengan</span>
+                <div className="lab-pairing-list">
+                  {activePairingNotes.map((paired, idx) => (
+                    <span key={paired.id} className="lab-pairing-item">
+                      {idx > 0 && (
+                        <span className="lab-pairing-sep" aria-hidden="true">
+                          /
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="lab-pairing-btn"
+                        disabled={!paired.inStock}
+                        onClick={() => {
+                          if (!paired.inStock) return
+                          handleSelectNote(paired.layer, paired)
+                          setActiveLayer(paired.layer)
+                          setNoteFamily('all')
+                          setNoteQuery('')
+                        }}
+                      >
+                        <span
+                          className="fng-olfactive-dot"
+                          style={{ backgroundColor: paired.colorHex }}
+                          aria-hidden="true"
+                        />
+                        <span>{paired.name}</span>
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="scent-lab-section">
@@ -851,6 +947,26 @@ export default function ScentLabPage() {
           <div className="atelier-stage-card">
             {topNote && midNote && baseNote && (
               <>
+                <div className="atelier-stage-sig-bar">
+                  <span className="fng-olfactive-sig">
+                    <span className="fng-olfactive-dots" aria-hidden="true">
+                      <span
+                        className="fng-olfactive-dot"
+                        style={{ backgroundColor: topNote.colorHex }}
+                      />
+                      <span
+                        className="fng-olfactive-dot"
+                        style={{ backgroundColor: midNote.colorHex }}
+                      />
+                      <span
+                        className="fng-olfactive-dot"
+                        style={{ backgroundColor: baseNote.colorHex }}
+                      />
+                    </span>
+                    <span className="editorial-eyebrow">Olfactive Signature</span>
+                  </span>
+                  <span className="fng-conc-tag">{formatConcentrationTag(concentration)}</span>
+                </div>
                 <BottlePreview
                   labelName={labelName}
                   labelSubtitle={labelSubtitle}
@@ -922,9 +1038,11 @@ export default function ScentLabPage() {
                         const row = pricing.layers[layerKey]
                         return (
                           <div className="price-breakdown-row" key={layerKey}>
-                            <span>
-                              {row.noteName} ({row.ml.toFixed(2)} ml × {formatRupiah(row.pricePerMl)}
-                              /ml)
+                            <span className="price-breakdown-label">
+                              <span className="price-breakdown-note-name">{row.noteName}</span>{' '}
+                              <span className="price-breakdown-note-calc">
+                                ({row.ml.toFixed(2)} ml × {formatRupiah(row.pricePerMl)}/ml)
+                              </span>
                             </span>
                             <strong>{formatRupiah(row.cost)}</strong>
                           </div>
@@ -973,6 +1091,32 @@ export default function ScentLabPage() {
             </div>
           </div>
         </aside>
+      </div>
+
+      <div className="lab-mobile-sticky-bar" role="region" aria-label="Ringkasan cepat Scent Lab">
+        <div className="lab-mobile-sticky-price">
+          <span className="editorial-eyebrow">Estimasi</span>
+          <strong>
+            <RollingPrice amount={pricing.finalPrice} />
+          </strong>
+        </div>
+        <Button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={hasOutOfStock}
+          className="lab-mobile-sticky-cta"
+        >
+          {justAdded ? (
+            <>
+              <Check size={16} aria-hidden="true" /> Ditambahkan
+            </>
+          ) : (
+            <>
+              <ShoppingBag size={16} aria-hidden="true" />
+              {hasOutOfStock ? 'Bibit Habis' : 'Tambah ke Keranjang'}
+            </>
+          )}
+        </Button>
       </div>
 
       <PublishBlendModal

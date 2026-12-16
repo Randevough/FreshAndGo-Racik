@@ -39,7 +39,13 @@ export default function BottlePreview({
   sprayKey = 0,
 }: BottlePreviewProps) {
   const displayName = (labelName.trim() || 'Racikan Kustom').slice(0, 24)
-  const displaySub = (labelSubtitle.trim() || 'Fresh & Go Atelier').slice(0, 36)
+  const rawSub = labelSubtitle.trim()
+  const displaySub = (rawSub || 'Bespoke Lab Edition').slice(0, 36)
+  const subLabel = rawSub
+    ? /^crafted/i.test(rawSub)
+      ? displaySub
+      : `Crafted: ${displaySub}`
+    : displaySub
   const [showPuff, setShowPuff] = useState(false)
   const [sweepKey, setSweepKey] = useState(0)
   const mountedRef = useRef(false)
@@ -69,7 +75,7 @@ export default function BottlePreview({
   } as CSSProperties
 
   const fillScale = FILL_SCALE_BY_SIZE[sizeMl]
-  const labelKey = `${displayName}-${concentration}-${sizeMl}`
+  const labelKey = `${displayName}-${subLabel}-${concentration}-${sizeMl}`
 
   return (
     <div className="svg-stage bottle-stage" style={style}>
@@ -254,32 +260,41 @@ export default function BottlePreview({
             strokeWidth="1.5"
           />
 
-          {/* Minimalist embossed paper label */}
+          {/* Minimalist embossed paper label (Le Labo / Aesop artisan editorial typography) */}
           <rect
-            x="58"
-            y="114"
-            width="104"
-            height="104"
-            rx="6"
-            fill="var(--color-paper)"
-            stroke="var(--color-line)"
-            strokeWidth="1"
+            x="56"
+            y="108"
+            width="108"
+            height="112"
+            rx="4"
+            fill="#FAF9F5"
+            stroke="var(--color-line-strong)"
+            strokeWidth="0.9"
           />
-
-          {/* Monochrome editorial rule */}
-          <rect x="94" y="124" width="32" height="2" rx="1" fill="var(--color-ink)" />
+          <rect
+            x="60"
+            y="112"
+            width="100"
+            height="104"
+            rx="2"
+            fill="none"
+            stroke="var(--color-line)"
+            strokeWidth="0.6"
+          />
 
           <text
             x="110"
-            y="138"
+            y="124"
             textAnchor="middle"
-            fontSize="7"
+            fontSize="5.8"
             fontWeight="700"
-            letterSpacing="1.4"
+            letterSpacing="1.6"
             fill="var(--color-muted)"
           >
-            FRESH &amp; GO
+            FRESH &amp; GO ATELIER
           </text>
+
+          <line x1="68" y1="130" x2="152" y2="130" stroke="var(--color-ink)" strokeOpacity="0.2" strokeWidth="0.7" />
 
           {/* Embossed paper label cross-fade (220ms SILK_EASE) */}
           <m.g
@@ -290,35 +305,53 @@ export default function BottlePreview({
           >
             <text
               x="110"
-              y="160"
+              y="151"
               textAnchor="middle"
-              fontSize={displayName.length > 16 ? '9.8' : '11.5'}
-              fontWeight="700"
+              fontSize={displayName.length > 18 ? '8.8' : displayName.length > 13 ? '10' : '11.5'}
+              fontWeight="800"
+              letterSpacing="-0.02em"
               fill="var(--color-ink)"
             >
               {displayName}
             </text>
 
-            <text x="110" y="176" textAnchor="middle" fontSize="7.5" fill="var(--color-muted)">
-              {displaySub.length > 26 ? `${displaySub.slice(0, 25)}...` : displaySub}
+            <text
+              x="110"
+              y="167"
+              textAnchor="middle"
+              fontSize="6.8"
+              fontWeight="500"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fill="var(--color-muted)"
+            >
+              {subLabel.length > 26 ? `${subLabel.slice(0, 25)}...` : subLabel}
             </text>
 
-            <line x1="74" y1="188" x2="146" y2="188" stroke="var(--color-line)" strokeWidth="1" />
+            <line x1="68" y1="179" x2="152" y2="179" stroke="var(--color-line)" strokeWidth="0.75" />
 
             <text
               x="110"
-              y="202"
+              y="192"
               textAnchor="middle"
-              fontSize="6.5"
+              fontSize="6"
               fontWeight="700"
-              letterSpacing="0.8"
+              letterSpacing="1.1"
               fill="var(--color-ink)"
             >
               {CONC_LABEL[concentration]}
             </text>
 
-            <text x="110" y="212" textAnchor="middle" fontSize="7" fill="var(--color-muted)">
-              {sizeMl} ML / BESPOKE LAB
+            <text
+              x="110"
+              y="204"
+              textAnchor="middle"
+              fontSize="5.8"
+              fontWeight="600"
+              letterSpacing="0.9"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fill="var(--color-muted)"
+            >
+              {sizeMl} ML / HAND-BLENDED
             </text>
           </m.g>
         </svg>

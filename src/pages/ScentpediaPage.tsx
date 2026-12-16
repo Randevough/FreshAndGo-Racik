@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { m } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
@@ -160,14 +160,12 @@ export default function ScentpediaPage() {
 
       {filtered.length ? (
         <div className="scentpedia-grid">
-          {filtered.map((note, idx) => (
+          {filtered.map((note) => (
             <m.article
               layout="position"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={false}
               transition={{
-                duration: 0.22,
-                delay: Math.min(idx, 5) * 0.035,
+                duration: 0.2,
                 ease: SILK_EASE,
               }}
               key={note.id}
@@ -277,152 +275,220 @@ export default function ScentpediaPage() {
             ? `${LAYER_LABELS[peekNote.layer]} / ${peekNote.family} / ${formatRupiah(peekNote.pricePerMl)}/ml`
             : undefined
         }
+        size="wide"
+        bodyKey={peekNote?.id}
         closeLabel="Tutup detail bibit aroma"
-      >
-        {peekNote && (
-          <div className="scentpedia-sheet">
-            <div className="scentpedia-sheet-hero">
-              <span
-                className="scentpedia-swatch scentpedia-swatch-lg"
-                style={
-                  {
-                    backgroundColor: peekNote.colorHex,
-                    '--swatch-color': peekNote.colorHex,
-                  } as CSSProperties
-                }
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink">{peekNote.shortVibe}</p>
-                <p className="editorial-eyebrow mt-1">{peekNote.occasions.join(' / ')}</p>
+        headerLeading={
+          peekNote ? (
+            <m.span
+              key={peekNote.id}
+              className="scentpedia-swatch scentpedia-swatch-lg"
+              style={
+                {
+                  backgroundColor: peekNote.colorHex,
+                  '--swatch-color': peekNote.colorHex,
+                } as CSSProperties
+              }
+              initial={{ scale: 0.82, opacity: 0.4 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.24, ease: SILK_EASE }}
+              aria-hidden="true"
+            />
+          ) : undefined
+        }
+        headerBadge={
+          peekNote ? (
+            !peekNote.inStock ? (
+              <span className="fng-tag-danger">Stok Lab Habis</span>
+            ) : peekNote.tier === 'reserve' ? (
+              <span className="fng-tag-outline">Reserve</span>
+            ) : undefined
+          ) : undefined
+        }
+        footer={
+          peekNote ? (
+            <div className="scentpedia-modal-foot">
+              <div className="scentpedia-modal-foot-meta">
+                <span className="scentpedia-modal-foot-price tabular-nums">
+                  {formatRupiah(peekNote.pricePerMl)}
+                  <span>/ml</span>
+                </span>
+                <span className="scentpedia-modal-foot-layer">
+                  {LAYER_LABELS[peekNote.layer]} / {peekNote.family}
+                </span>
               </div>
-              {!peekNote.inStock ? (
-                <span className="fng-tag-danger ml-auto">Stok Lab Habis</span>
-              ) : peekNote.tier === 'reserve' ? (
-                <span className="fng-tag-outline ml-auto">Reserve</span>
-              ) : null}
-            </div>
-
-            <p className="text-sm text-muted leading-relaxed">{peekNote.description}</p>
-
-            {peekNote.smellsLike && (
-              <div className="scentpedia-analogy-box">
-                <span className="editorial-eyebrow">Tercium Seperti</span>
-                <p>{peekNote.smellsLike}</p>
-              </div>
-            )}
-
-            {peekNote.scentProfile && peekNote.scentProfile.length > 0 && (
-              <div className="scentpedia-profile-row" aria-label="Karakter utama aroma">
-                {peekNote.scentProfile.map((trait) => (
-                  <span key={trait} className="scentpedia-profile-pill">
-                    {trait}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {(peekNote.origin || peekNote.recommendedPct || peekNote.longevityHint) && (
-              <dl className="scentpedia-facts-grid">
-                {peekNote.origin && (
-                  <div className="scentpedia-fact-item">
-                    <dt className="editorial-eyebrow">Asal &amp; Ekstraksi</dt>
-                    <dd>{peekNote.origin}</dd>
-                  </div>
-                )}
-                {peekNote.recommendedPct && (
-                  <div className="scentpedia-fact-item">
-                    <dt className="editorial-eyebrow">Takaran Ideal di Lab</dt>
-                    <dd className="tabular-nums">{peekNote.recommendedPct}</dd>
-                  </div>
-                )}
-                {peekNote.longevityHint && (
-                  <div className="scentpedia-fact-item scentpedia-fact-wide">
-                    <dt className="editorial-eyebrow">Peran &amp; Daya Tahan</dt>
-                    <dd>{peekNote.longevityHint}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-
-            <div className="scentpedia-intensity" aria-label={`Intensitas ${peekNote.intensity} dari 5`}>
-              <span className="editorial-eyebrow">Intensitas</span>
-              <span className="scentpedia-intensity-track" aria-hidden="true">
-                <span
-                  className="scentpedia-intensity-fill"
-                  style={{ width: `${(peekNote.intensity / 5) * 100}%` }}
-                />
-              </span>
-              <span className="text-xs font-semibold tabular-nums">{peekNote.intensity}/5</span>
-            </div>
-
-            {relatedSignatures.length > 0 && (
-              <div className="grid gap-2">
-                <span className="editorial-eyebrow">Terkait di Signature Collection</span>
-                <div className="scentpedia-pairings">
-                  {relatedSignatures.map((prod) => (
-                    <Link
-                      key={prod.id}
-                      to={`/produk/${prod.slug}`}
-                      className="scentpedia-pairing-btn"
-                      onClick={() => setPeekNoteId(null)}
-                    >
-                      <span
-                        className="note-dot"
-                        style={{ backgroundColor: prod.colors[0] }}
-                        aria-hidden="true"
-                      />
-                      <span>{prod.name}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {peekPairings.length > 0 && (
-              <div className="grid gap-2">
-                <span className="editorial-eyebrow">Best Pairings (klik untuk lihat)</span>
-                <div className="scentpedia-pairings">
-                  {peekPairings.map((pair) => (
-                    <button
-                      key={pair.id}
-                      type="button"
-                      className="scentpedia-pairing-btn"
-                      onClick={() => setPeekNoteId(pair.id)}
-                    >
-                      <span
-                        className="note-dot"
-                        style={{ backgroundColor: pair.colorHex }}
-                        aria-hidden="true"
-                      />
-                      <span>{pair.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="pt-2 border-t border-line flex flex-wrap gap-2">
-              {peekNote.inStock ? (
-                <Link
-                  to={`/scent-lab?addNote=${peekNote.id}`}
-                  className="btn btn-primary flex-1"
-                  onClick={() => setPeekNoteId(null)}
-                >
-                  Racik dengan Note Ini{' '}
-                  <ArrowRight className="arrow-motion arrow-right" size={16} aria-hidden="true" />
-                </Link>
-              ) : (
-                <Button disabled className="flex-1">
-                  Stok Lab Habis
+              <div className="scentpedia-modal-foot-actions">
+                <Button variant="secondary" type="button" onClick={() => setPeekNoteId(null)}>
+                  Tutup
                 </Button>
-              )}
-              <Button variant="secondary" type="button" onClick={() => setPeekNoteId(null)}>
-                Tutup
-              </Button>
+                {peekNote.inStock ? (
+                  <Link
+                    to={`/scent-lab?addNote=${peekNote.id}`}
+                    className="btn btn-primary"
+                    onClick={() => setPeekNoteId(null)}
+                  >
+                    Racik dengan Note Ini{' '}
+                    <ArrowRight className="arrow-motion arrow-right" size={16} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Button disabled>Stok Lab Habis</Button>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          ) : undefined
+        }
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {peekNote && (
+            <m.div
+              key={peekNote.id}
+              className="scentpedia-sheet"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: SILK_EASE }}
+            >
+              <div className="scentpedia-sheet-grid">
+                {/* Left Column: Olfactive Story & Impression */}
+                <div className="scentpedia-sheet-primary">
+                  <div className="scentpedia-sheet-hero">
+                    <p className="scentpedia-sheet-vibe">{peekNote.shortVibe}</p>
+                    <p className="editorial-eyebrow">{peekNote.occasions.join(' / ')}</p>
+                  </div>
+
+                  <p className="scentpedia-sheet-desc">{peekNote.description}</p>
+
+                  {peekNote.smellsLike && (
+                    <div className="scentpedia-analogy-box">
+                      <span className="editorial-eyebrow">Tercium Seperti</span>
+                      <p>{peekNote.smellsLike}</p>
+                    </div>
+                  )}
+
+                  {peekNote.scentProfile && peekNote.scentProfile.length > 0 && (
+                    <div className="scentpedia-sheet-section">
+                      <span className="editorial-eyebrow">Karakter Utama</span>
+                      <div className="scentpedia-profile-row" aria-label="Karakter utama aroma">
+                        {peekNote.scentProfile.map((trait) => (
+                          <span key={trait} className="scentpedia-profile-pill">
+                            {trait}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Column: Lab Telemetry & Pairings */}
+                <div className="scentpedia-sheet-aside">
+                  <div
+                    className="scentpedia-intensity-card"
+                    aria-label={`Intensitas ${peekNote.intensity} dari 5`}
+                  >
+                    <div className="scentpedia-intensity-head">
+                      <span className="editorial-eyebrow">Intensitas Aroma</span>
+                      <span className="scentpedia-intensity-value tabular-nums">
+                        {peekNote.intensity}
+                        <span>/5</span>
+                      </span>
+                    </div>
+                    <div className="scentpedia-intensity-meter" aria-hidden="true">
+                      <span className="scentpedia-intensity-track">
+                        <m.span
+                          key={`bar-${peekNote.id}`}
+                          className="scentpedia-intensity-fill"
+                          style={{ transformOrigin: 'left' }}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: peekNote.intensity / 5 }}
+                          transition={{ duration: 0.42, ease: SILK_EASE }}
+                        />
+                      </span>
+                      <div className="scentpedia-intensity-ticks">
+                        {[1, 2, 3, 4, 5].map((step) => (
+                          <span
+                            key={step}
+                            className={`scentpedia-intensity-tick${step <= peekNote.intensity ? ' is-filled' : ''}`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(peekNote.origin || peekNote.recommendedPct || peekNote.longevityHint) && (
+                    <dl className="scentpedia-facts-grid">
+                      {peekNote.recommendedPct && (
+                        <div className="scentpedia-fact-item">
+                          <dt className="editorial-eyebrow">Takaran Ideal di Lab</dt>
+                          <dd className="scentpedia-fact-strong tabular-nums">
+                            {peekNote.recommendedPct}
+                          </dd>
+                        </div>
+                      )}
+                      {peekNote.origin && (
+                        <div className="scentpedia-fact-item">
+                          <dt className="editorial-eyebrow">Asal &amp; Ekstraksi</dt>
+                          <dd>{peekNote.origin}</dd>
+                        </div>
+                      )}
+                      {peekNote.longevityHint && (
+                        <div className="scentpedia-fact-item">
+                          <dt className="editorial-eyebrow">Peran &amp; Daya Tahan</dt>
+                          <dd>{peekNote.longevityHint}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  )}
+
+                  {relatedSignatures.length > 0 && (
+                    <div className="scentpedia-sheet-section">
+                      <span className="editorial-eyebrow">Terkait di Signature Collection</span>
+                      <div className="scentpedia-pairings">
+                        {relatedSignatures.map((prod) => (
+                          <Link
+                            key={prod.id}
+                            to={`/produk/${prod.slug}`}
+                            className="scentpedia-pairing-btn"
+                            onClick={() => setPeekNoteId(null)}
+                          >
+                            <span
+                              className="note-dot"
+                              style={{ backgroundColor: prod.colors[0] }}
+                              aria-hidden="true"
+                            />
+                            <span>{prod.name}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {peekPairings.length > 0 && (
+                    <div className="scentpedia-sheet-section">
+                      <span className="editorial-eyebrow">Best Pairings (klik untuk lihat)</span>
+                      <div className="scentpedia-pairings">
+                        {peekPairings.map((pair) => (
+                          <button
+                            key={pair.id}
+                            type="button"
+                            className="scentpedia-pairing-btn"
+                            onClick={() => setPeekNoteId(pair.id)}
+                          >
+                            <span
+                              className="note-dot"
+                              style={{ backgroundColor: pair.colorHex }}
+                              aria-hidden="true"
+                            />
+                            <span>{pair.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
       </ModalShell>
     </section>
   )
