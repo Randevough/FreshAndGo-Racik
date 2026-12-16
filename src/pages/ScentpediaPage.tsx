@@ -33,7 +33,7 @@ const LAYER_CONTEXT: Record<'all' | NoteLayer, string> = {
 }
 
 export default function ScentpediaPage() {
-  const { notes } = useStoreData()
+  const { notes, products } = useStoreData()
   const [layer, setLayer] = useState<'all' | NoteLayer>('all')
   const [family, setFamily] = useState<'all' | ScentFamily>('all')
   const [query, setQuery] = useState('')
@@ -45,7 +45,7 @@ export default function ScentpediaPage() {
       if (layer !== 'all' && note.layer !== layer) return false
       if (family !== 'all' && note.family !== family) return false
       if (!q) return true
-      const hay = `${note.name} ${note.shortVibe} ${note.description} ${note.family} ${note.occasions.join(' ')}`
+      const hay = `${note.name} ${note.shortVibe} ${note.description} ${note.origin ?? ''} ${note.smellsLike ?? ''} ${(note.scentProfile ?? []).join(' ')} ${note.family} ${note.occasions.join(' ')}`
       return hay.toLocaleLowerCase('id').includes(q)
     })
   }, [notes, layer, family, query])
@@ -58,14 +58,28 @@ export default function ScentpediaPage() {
     () => (peekNote ? getValidPairings(notes, peekNote) : []),
     [notes, peekNote],
   )
+  const relatedSignatures = useMemo(() => {
+    if (!peekNote) return []
+    const tokens = peekNote.name
+      .toLocaleLowerCase('id')
+      .split(/\s+/)
+      .filter((t) => t.length > 3 && !['clean', 'white', 'soft', 'crisp', 'roasted', 'smoky', 'royal', 'golden'].includes(t))
+    const direct = products.filter((p) => {
+      if (!p.published) return false
+      const hay = `${p.notes.top} ${p.notes.middle} ${p.notes.base} ${p.desc}`.toLocaleLowerCase('id')
+      return tokens.some((tok) => hay.includes(tok))
+    })
+    if (direct.length > 0) return direct.slice(0, 3)
+    return products.filter((p) => p.published && p.family === peekNote.family).slice(0, 2)
+  }, [peekNote, products])
 
   return (
     <section className="wrap page-section">
       <div className="scentpedia-head">
         <h1>Scentpedia</h1>
         <p>
-          Panduan interaktif 18 bibit parfum Fresh &amp; Go. Kenali karakter tiap aroma dan
-          langsung racik di Scent Lab.
+          Panduan interaktif {notes.length} bibit parfum Fresh &amp; Go. Kenali asal, karakter,
+          analogi aroma, dan langsung racik di Scent Lab.
         </p>
       </div>
 
@@ -289,7 +303,47 @@ export default function ScentpediaPage() {
               ) : null}
             </div>
 
-            <p className="text-sm text-muted">{peekNote.description}</p>
+            <p className="text-sm text-muted leading-relaxed">{peekNote.description}</p>
+
+            {peekNote.smellsLike && (
+              <div className="scentpedia-analogy-box">
+                <span className="editorial-eyebrow">Tercium Seperti</span>
+                <p>{peekNote.smellsLike}</p>
+              </div>
+            )}
+
+            {peekNote.scentProfile && peekNote.scentProfile.length > 0 && (
+              <div className="scentpedia-profile-row" aria-label="Karakter utama aroma">
+                {peekNote.scentProfile.map((trait) => (
+                  <span key={trait} className="scentpedia-profile-pill">
+                    {trait}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {(peekNote.origin || peekNote.recommendedPct || peekNote.longevityHint) && (
+              <dl className="scentpedia-facts-grid">
+                {peekNote.origin && (
+                  <div className="scentpedia-fact-item">
+                    <dt className="editorial-eyebrow">Asal &amp; Ekstraksi</dt>
+                    <dd>{peekNote.origin}</dd>
+                  </div>
+                )}
+                {peekNote.recommendedPct && (
+                  <div className="scentpedia-fact-item">
+                    <dt className="editorial-eyebrow">Takaran Ideal di Lab</dt>
+                    <dd className="tabular-nums">{peekNote.recommendedPct}</dd>
+                  </div>
+                )}
+                {peekNote.longevityHint && (
+                  <div className="scentpedia-fact-item scentpedia-fact-wide">
+                    <dt className="editorial-eyebrow">Peran &amp; Daya Tahan</dt>
+                    <dd>{peekNote.longevityHint}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
 
             <div className="scentpedia-intensity" aria-label={`Intensitas ${peekNote.intensity} dari 5`}>
               <span className="editorial-eyebrow">Intensitas</span>
@@ -301,6 +355,29 @@ export default function ScentpediaPage() {
               </span>
               <span className="text-xs font-semibold tabular-nums">{peekNote.intensity}/5</span>
             </div>
+
+            {relatedSignatures.length > 0 && (
+              <div className="grid gap-2">
+                <span className="editorial-eyebrow">Terkait di Signature Collection</span>
+                <div className="scentpedia-pairings">
+                  {relatedSignatures.map((prod) => (
+                    <Link
+                      key={prod.id}
+                      to={`/produk/${prod.slug}`}
+                      className="scentpedia-pairing-btn"
+                      onClick={() => setPeekNoteId(null)}
+                    >
+                      <span
+                        className="note-dot"
+                        style={{ backgroundColor: prod.colors[0] }}
+                        aria-hidden="true"
+                      />
+                      <span>{prod.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {peekPairings.length > 0 && (
               <div className="grid gap-2">

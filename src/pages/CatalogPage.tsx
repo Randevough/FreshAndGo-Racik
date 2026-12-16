@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
 import { SlidersHorizontalIcon as SlidersHorizontal } from '@phosphor-icons/react/dist/csr/SlidersHorizontal'
-import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
 import { CaretDownIcon as CaretDown } from '@phosphor-icons/react/dist/csr/CaretDown'
+import { CaretLeftIcon as CaretLeft } from '@phosphor-icons/react/dist/csr/CaretLeft'
+import { CaretRightIcon as CaretRight } from '@phosphor-icons/react/dist/csr/CaretRight'
 import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 import { FlaskIcon as Flask } from '@phosphor-icons/react/dist/csr/Flask'
 import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
@@ -11,11 +13,12 @@ import { useStoreData } from '../store/storeData'
 import { useNow } from '../lib/useNow'
 import { CONCENTRATION_LIST, GENDER_LIST, OCCASION_LIST, SCENT_FAMILIES } from '../data/products'
 import { getStartingVariant, getVariantPrice } from '../lib/pricing'
+import { SILK_EASE } from '../lib/motion'
 import ProductCard from '../components/ProductCard'
 import { Button, EmptyState } from '../components/ui'
 import '../components/catalog/catalog.css'
 
-const labels: Record<string, string> = {
+const FILTER_LABELS: Record<string, string> = {
   family: 'Scent Family',
   occasion: 'Occasion',
   concentration: 'Konsentrasi',
@@ -23,16 +26,19 @@ const labels: Record<string, string> = {
   size: 'Ukuran Botol',
 }
 
-const PAGE_SIZE = 12
+const DEFAULT_PER_PAGE = 6
 
 export default function CatalogPage() {
   const { products } = useStoreData()
   const now = useNow()
   const [params, setParams] = useSearchParams()
-  const [limit, setLimit] = useState(PAGE_SIZE)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const filterTrigger = useRef<HTMLButtonElement>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
   const query = params.get('q') || ''
+  const perPageParam = Number(params.get('perPage'))
+  const perPage = perPageParam === 12 ? 12 : DEFAULT_PER_PAGE
+  const rawPage = Number(params.get('page')) || 1
+
   const publicProducts = products.filter((p) => p.published)
 
   const options: Record<string, string[]> = {
@@ -43,24 +49,22 @@ export default function CatalogPage() {
     size: ['30', '50', '100'],
   }
 
-  const update = (key: string, value: string) => {
+  const update = (key: string, value: string, resetPage = true) => {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
+    if (resetPage && key !== 'page') next.delete('page')
     setParams(next, { replace: true })
   }
 
-  const active = Object.keys(labels).filter((key) => params.has(key))
-  const reset = () => setParams(new URLSearchParams(), { replace: true })
+  const active = Object.keys(FILTER_LABELS).filter((key) => params.has(key))
+  const resetAll = () => setParams(new URLSearchParams(), { replace: true })
   const resetFilters = () => {
     const next = new URLSearchParams(params)
-    Object.keys(labels).forEach((key) => next.delete(key))
+    Object.keys(FILTER_LABELS).forEach((key) => next.delete(key))
+    next.delete('page')
     setParams(next, { replace: true })
   }
-
-  useEffect(() => {
-    setLimit(PAGE_SIZE)
-  }, [params.toString()])
 
   const price = (p: (typeof products)[number]) => {
     const v = getStartingVariant(p, now)
@@ -100,59 +104,24 @@ export default function CatalogPage() {
       return Date.parse(b.createdAt) - Date.parse(a.createdAt)
     })
 
-  const valueLabel = (key: string, value: string) => (key === 'size' ? `${value} ml` : value)
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage))
+  const currentPage = Math.min(Math.max(1, rawPage), totalPages)
+  const startIndex = (currentPage - 1) * perPage
+  const pageItems = filtered.slice(startIndex, startIndex + perPage)
 
-  const filters = (prefix: string) => (
-    <div className="catalog-filter-fields">
-      <div className="catalog-filter-status">
-        <span>{active.length ? `${active.length} filter aktif` : 'Semua Signature'}</span>
-        <button disabled={!active.length} onClick={resetFilters}>
-          Reset
-        </button>
-      </div>
-      {Object.entries(labels).map(([key, label]) => (
-        <details
-          className="catalog-filter-group"
-          key={key}
-          open={key === 'family' || key === 'occasion' || params.has(key) || undefined}
-        >
-          <summary>
-            <span>
-              {label}
-              {params.get(key) && <small>{valueLabel(key, params.get(key)!)}</small>}
-            </span>
-            <CaretDown aria-hidden="true" size={16} />
-          </summary>
-          <div
-            className="catalog-filter-options"
-            role="group"
-            aria-label={`${label} ${prefix === 'desktop' ? 'sidebar' : 'filter'}`}
-          >
-            {[
-              '',
-              ...options[key],
-              ...(params.get(key) && !options[key].includes(params.get(key)!)
-                ? [params.get(key)!]
-                : []),
-            ].map((value) => (
-              <button
-                type="button"
-                className="catalog-filter-option"
-                key={value}
-                aria-pressed={(params.get(key) || '') === value}
-                onClick={() => update(key, value)}
-              >
-                <span>{value ? valueLabel(key, value) : `Semua ${label.toLowerCase()}`}</span>
-                {(params.get(key) || '') === value && (
-                  <Check aria-hidden="true" size={16} weight="bold" />
-                )}
-              </button>
-            ))}
-          </div>
-        </details>
-      ))}
-    </div>
-  )
+  useEffect(() => {
+    if (rawPage > totalPages) {
+      update('page', String(totalPages), false)
+    }
+  }, [rawPage, totalPages])
+
+  const goToPage = (page: number) => {
+    const safePage = Math.min(Math.max(1, page), totalPages)
+    update('page', safePage === 1 ? '' : String(safePage), false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const valueLabel = (key: string, value: string) => (key === 'size' ? `${value} ml` : value)
 
   return (
     <section className="wrap page-section catalog-page">
@@ -160,157 +129,224 @@ export default function CatalogPage() {
         <div>
           <h1>Signature Collection</h1>
           <p>
-            12 parfum ready-to-wear kurasi Fresh &amp; Go dalam ukuran 30 ml, 50 ml, dan 100 ml.
+            {publicProducts.length} parfum ready-to-wear kurasi Fresh &amp; Go dalam ukuran 30 ml,
+            50 ml, dan 100 ml.
           </p>
         </div>
-        <div className="catalog-search">
-          <label className="sr-only" htmlFor="catalog-search">
-            Cari produk Signature
-          </label>
+        <Link to="/scent-lab" className="catalog-lab-strip">
+          <Flask size={18} aria-hidden="true" />
+          <span>Mau racik aroma custom 3-layer sendiri?</span>
+          <strong>
+            Scent Lab <ArrowRight className="arrow-motion arrow-right" size={14} aria-hidden="true" />
+          </strong>
+        </Link>
+      </div>
+
+      {/* Unified Single-Row Toolbar + Collapsible Filter Drawer */}
+      <div className="catalog-toolbar-card">
+        <div className="catalog-toolbar-row">
           <div className="catalog-search-input">
-            <Search size={21} aria-hidden="true" />
+            <label className="sr-only" htmlFor="catalog-search">
+              Cari produk Signature
+            </label>
+            <Search size={17} aria-hidden="true" />
             <input
               className="input"
               id="catalog-search"
               type="search"
-              placeholder="Cari nama, family, atau note aroma"
+              placeholder="Cari nama, family, atau note aroma..."
               value={query}
               onChange={(e) => update('q', e.target.value)}
             />
           </div>
-        </div>
-      </div>
 
-      {/* Custom Scent Lab Banner */}
-      <div
-        className="mb-8 p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4"
-        style={{ background: 'var(--color-surface)', borderColor: 'var(--color-line)' }}
-      >
-        <div className="flex items-center gap-3">
-          <Flask size={24} aria-hidden="true" />
-          <p className="text-sm font-medium">
-            Ingin aroma yang 100% cuma kamu yang punya? Racik sendiri 3-layer parfummu di Scent Lab.
-          </p>
-        </div>
-        <Link to="/scent-lab" className="btn btn-primary">
-          Coba Scent Lab <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </div>
+          <div className="catalog-toolbar-actions">
+            <button
+              type="button"
+              className="btn btn-secondary catalog-filter-btn"
+              aria-expanded={drawerOpen}
+              aria-controls="catalog-filter-drawer"
+              onClick={() => setDrawerOpen((v) => !v)}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>Filter{active.length ? ` (${active.length})` : ''}</span>
+              <CaretDown
+                size={14}
+                aria-hidden="true"
+                className={drawerOpen ? 'rotate-180 transition-transform' : 'transition-transform'}
+              />
+            </button>
 
-      <div className="catalog-layout">
-        <aside className="catalog-sidebar" aria-label="Filter katalog">
-          <h2>Filter aroma</h2>
-          {filters('desktop')}
-        </aside>
-        <div className="catalog-results">
-          <div className="catalog-results-bar">
-            <div className="catalog-result-summary">
-              <p aria-live="polite">{filtered.length} parfum ditemukan</p>
-            </div>
-            <div className="catalog-controls">
-              <button
-                ref={filterTrigger}
-                className="btn btn-secondary catalog-filter-trigger"
-                onClick={() => dialog.current?.showModal()}
-                aria-haspopup="dialog"
+            <div className="catalog-sort">
+              <label htmlFor="catalog-sort">Urutkan</label>
+              <select
+                id="catalog-sort"
+                value={
+                  ['price-asc', 'price-desc', 'best'].includes(params.get('sort') || '')
+                    ? params.get('sort')!
+                    : 'latest'
+                }
+                onChange={(e) => update('sort', e.target.value)}
               >
-                <SlidersHorizontal aria-hidden="true" size={18} />
-                Filter{active.length ? ` (${active.length})` : ''}
-              </button>
-              <div className="catalog-sort">
-                <label htmlFor="catalog-sort">Urutkan</label>
-                <select
-                  id="catalog-sort"
-                  value={
-                    ['price-asc', 'price-desc', 'best'].includes(params.get('sort') || '')
-                      ? params.get('sort')!
-                      : 'latest'
-                  }
-                  onChange={(e) => update('sort', e.target.value)}
-                >
-                  <option value="latest">Terbaru</option>
-                  <option value="best">Best seller</option>
-                  <option value="price-asc">Harga terendah</option>
-                  <option value="price-desc">Harga tertinggi</option>
-                </select>
-              </div>
+                <option value="latest">Terbaru</option>
+                <option value="best">Best seller</option>
+                <option value="price-asc">Harga terendah</option>
+                <option value="price-desc">Harga tertinggi</option>
+              </select>
             </div>
           </div>
+        </div>
 
-          {active.length > 0 && (
-            <div className="catalog-active-filters" aria-label="Filter aktif">
-              {active.map((key) => (
-                <button
-                  key={key}
-                  onClick={() => update(key, '')}
-                  aria-label={`Hapus filter ${labels[key]} ${params.get(key)}`}
-                >
-                  {labels[key]}: {valueLabel(key, params.get(key)!)}
-                  <X aria-hidden="true" size={14} />
-                </button>
-              ))}
-            </div>
-          )}
-
-          {filtered.length ? (
-            <>
-              <div className="product-grid catalog-product-grid">
-                {filtered.slice(0, limit).map((p, idx) => (
-                  <ProductCard key={p.id} product={p} catalog index={idx} />
+        <AnimatePresence initial={false}>
+          {drawerOpen && (
+            <m.div
+              id="catalog-filter-drawer"
+              className="catalog-filter-drawer"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.22, ease: SILK_EASE }}
+            >
+              <div className="catalog-filter-drawer-inner">
+                {Object.entries(FILTER_LABELS).map(([key, label]) => (
+                  <div className="catalog-drawer-group" key={key}>
+                    <span className="editorial-eyebrow">{label}</span>
+                    <div className="catalog-chip-list" role="group" aria-label={`Filter ${label}`}>
+                      <button
+                        type="button"
+                        className="filter-chip"
+                        aria-pressed={!params.get(key)}
+                        onClick={() => update(key, '')}
+                      >
+                        Semua
+                      </button>
+                      {options[key].map((val) => {
+                        const isSelected = params.get(key) === val
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            className="filter-chip"
+                            aria-pressed={isSelected}
+                            onClick={() => update(key, isSelected ? '' : val)}
+                          >
+                            {valueLabel(key, val)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 ))}
               </div>
-              <div className="catalog-load-more">
-                <p>
-                  Menampilkan {Math.min(limit, filtered.length)} dari {filtered.length} parfum
-                </p>
-                {limit < filtered.length && (
-                  <Button variant="secondary" onClick={() => setLimit((v) => v + PAGE_SIZE)}>
-                    Muat lebih banyak
-                  </Button>
-                )}
-              </div>
-            </>
-          ) : (
-            <EmptyState title="Belum ada parfum yang cocok">
-              <p>
-                {query
-                  ? `Tidak ada hasil untuk "${query}" dengan pilihan filter saat ini.`
-                  : 'Coba ubah pilihan filter untuk melihat aroma Signature lainnya.'}
-              </p>
-              <Button className="mt-6" onClick={reset}>
-                Reset pencarian &amp; filter
-              </Button>
-            </EmptyState>
+            </m.div>
           )}
+        </AnimatePresence>
+
+        {active.length > 0 && (
+          <div className="catalog-active-filters" aria-label="Filter aktif">
+            {active.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className="catalog-active-chip"
+                onClick={() => update(key, '')}
+                aria-label={`Hapus filter ${FILTER_LABELS[key]} ${params.get(key)}`}
+              >
+                <span>
+                  {FILTER_LABELS[key]}: {valueLabel(key, params.get(key)!)}
+                </span>
+                <X aria-hidden="true" size={13} />
+              </button>
+            ))}
+            <button type="button" className="catalog-reset-btn" onClick={resetFilters}>
+              Reset semua
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Results Summary + Per Page Switcher */}
+      <div className="catalog-results-bar">
+        <p aria-live="polite" className="catalog-result-count tabular-nums">
+          {filtered.length > 0
+            ? `Menampilkan ${startIndex + 1}-${Math.min(startIndex + perPage, filtered.length)} dari ${filtered.length} parfum`
+            : '0 parfum ditemukan'}
+        </p>
+
+        <div className="catalog-per-page" role="group" aria-label="Jumlah tampil per halaman">
+          <span>Tampil:</span>
+          {[6, 12].map((size) => (
+            <button
+              key={size}
+              type="button"
+              className="catalog-per-page-btn tabular-nums"
+              aria-pressed={perPage === size}
+              onClick={() => update('perPage', size === DEFAULT_PER_PAGE ? '' : String(size))}
+            >
+              {size}
+            </button>
+          ))}
         </div>
       </div>
 
-      <dialog
-        ref={dialog}
-        className="catalog-filter-dialog"
-        aria-labelledby="filter-dialog-title"
-        onClose={() => filterTrigger.current?.focus()}
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close()
-        }}
-      >
-        <div className="catalog-dialog-header">
-          <h2 id="filter-dialog-title">Filter aroma</h2>
-          <Button
-            variant="ghost"
-            aria-label="Tutup filter"
-            onClick={() => dialog.current?.close()}
-          >
-            <X aria-hidden="true" size={20} />
+      {pageItems.length > 0 ? (
+        <>
+          <div className="product-grid catalog-product-grid">
+            {pageItems.map((p, idx) => (
+              <ProductCard key={p.id} product={p} catalog index={idx} />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <nav className="catalog-pagination" aria-label="Navigasi halaman katalog">
+              <button
+                type="button"
+                className="btn btn-secondary catalog-page-nav"
+                disabled={currentPage <= 1}
+                onClick={() => goToPage(currentPage - 1)}
+              >
+                <CaretLeft size={15} aria-hidden="true" />
+                Sebelumnya
+              </button>
+
+              <div className="catalog-page-numbers">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    className="catalog-page-num tabular-nums"
+                    aria-current={pageNum === currentPage ? 'page' : undefined}
+                    onClick={() => goToPage(pageNum)}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-secondary catalog-page-nav"
+                disabled={currentPage >= totalPages}
+                onClick={() => goToPage(currentPage + 1)}
+              >
+                Berikutnya
+                <CaretRight size={15} aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+        </>
+      ) : (
+        <EmptyState title="Belum ada parfum yang cocok">
+          <p>
+            {query
+              ? `Tidak ada hasil untuk "${query}" dengan pilihan filter saat ini.`
+              : 'Coba ubah pilihan filter untuk melihat aroma Signature lainnya.'}
+          </p>
+          <Button className="mt-6" onClick={resetAll}>
+            Reset pencarian &amp; filter
           </Button>
-        </div>
-        {filters('mobile')}
-        <div className="catalog-dialog-footer">
-          <Button className="catalog-dialog-apply" onClick={() => dialog.current?.close()}>
-            Lihat {filtered.length} parfum
-          </Button>
-        </div>
-      </dialog>
+        </EmptyState>
+      )}
     </section>
   )
 }

@@ -195,6 +195,65 @@
   border: 1px solid var(--color-line);
 }
 
+.scentpedia-analogy-box {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #F6F4EE;
+  border: 1px solid var(--color-line);
+}
+
+.scentpedia-analogy-box p {
+  font-size: var(--type-small);
+  color: var(--color-ink);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.scentpedia-profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scentpedia-profile-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.scentpedia-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.scentpedia-fact-item {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+}
+
+.scentpedia-fact-item dd {
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--color-ink);
+  line-height: 1.45;
+}
+
+.scentpedia-fact-wide {
+  grid-column: 1 / -1;
+}
+
 .scentpedia-pairings { display: flex; flex-wrap: wrap; gap: 8px; }
 .scentpedia-pairing-btn {
   display: inline-flex;
