@@ -77,6 +77,11 @@ export interface PerfumeNote {
   inStock: boolean
   shortVibe: string
   description: string
+  origin?: string
+  smellsLike?: string
+  scentProfile?: string[]
+  longevityHint?: string
+  recommendedPct?: string
   occasions: Occasion[]
   bestPairings: string[]
 }

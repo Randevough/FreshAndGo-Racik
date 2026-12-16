@@ -58,12 +58,40 @@ interface StoreDataContextValue {
 
 const StoreDataContext = createContext<StoreDataContextValue | null>(null)
 
+function hydrateNotes(stored: PerfumeNote[]): PerfumeNote[] {
+  const byId = new Map(stored.map((n) => [n.id, n]))
+  return SEED_NOTES.map((seed) => {
+    const existing = byId.get(seed.id)
+    if (!existing) return structuredClone(seed)
+    return {
+      ...seed,
+      inStock: existing.inStock,
+      pricePerMl: existing.pricePerMl,
+    }
+  })
+}
+
+function hydratePromoCodes(stored: PromoCode[]): PromoCode[] {
+  const byCode = new Map(stored.map((p) => [p.code.toUpperCase(), p]))
+  const merged = SEED_PROMO_CODES.map((seed) => {
+    const existing = byCode.get(seed.code.toUpperCase())
+    if (!existing) return structuredClone(seed)
+    return {
+      ...seed,
+      active: existing.active,
+    }
+  })
+  const seedCodes = new Set(SEED_PROMO_CODES.map((p) => p.code.toUpperCase()))
+  const custom = stored.filter((p) => !seedCodes.has(p.code.toUpperCase()))
+  return [...merged, ...custom]
+}
+
 export function StoreDataProvider({ children }: { children: ReactNode }) {
   ensureSeedStorage()
 
   const [products] = useState<Product[]>(PRODUCTS)
   const [notes, setNotes] = useState<PerfumeNote[]>(() =>
-    readStorage<PerfumeNote[]>(STORAGE_KEYS.notes, SEED_NOTES),
+    hydrateNotes(readStorage<PerfumeNote[]>(STORAGE_KEYS.notes, SEED_NOTES)),
   )
   const [communityBlends, setCommunityBlends] = useState<CommunityBlend[]>(() =>
     readStorage<CommunityBlend[]>(STORAGE_KEYS.communityBlends, SEED_COMMUNITY_BLENDS),
@@ -72,7 +100,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
     readStorage<Order[]>(STORAGE_KEYS.orders, SEED_ORDERS),
   )
   const [promoCodes, setPromoCodes] = useState<PromoCode[]>(() =>
-    readStorage<PromoCode[]>(STORAGE_KEYS.promoCodes, SEED_PROMO_CODES),
+    hydratePromoCodes(readStorage<PromoCode[]>(STORAGE_KEYS.promoCodes, SEED_PROMO_CODES)),
   )
 
   useEffect(() => {

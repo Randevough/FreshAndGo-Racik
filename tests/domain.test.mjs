@@ -127,8 +127,13 @@ test('normalizePyramid always sums strictly to 100 and enforces guardrails', () 
 
 test('seed data integrity: valid pairings, all creators registered, 3 demo accounts, 12 retail products', () => {
   const noteIds = new Set(SEED_NOTES.map((n) => n.id))
-  assert.equal(SEED_NOTES.length, 18)
+  assert.equal(SEED_NOTES.length, 30)
+  assert.equal(SEED_NOTES.filter((n) => n.layer === 'top').length, 10)
+  assert.equal(SEED_NOTES.filter((n) => n.layer === 'middle').length, 10)
+  assert.equal(SEED_NOTES.filter((n) => n.layer === 'base').length, 10)
   for (const note of SEED_NOTES) {
+    assert.ok(note.origin && note.smellsLike && note.scentProfile?.length >= 3, `Missing detail metadata on ${note.id}`)
+    assert.ok(note.longevityHint && note.recommendedPct, `Missing guidance metadata on ${note.id}`)
     for (const pairId of note.bestPairings) {
       assert.ok(noteIds.has(pairId), `Broken pairing ${pairId} on ${note.id}`)
     }
@@ -191,10 +196,19 @@ test('promo validation handles FRESH15, WELCOME20K, ONGKIRFREE, and LABDAY25 cus
   assert.equal(fresh.valid, true)
   assert.equal(fresh.productDiscount, 50000)
 
-  // ONGKIRFREE caps at shipping cost (15k when JNE 15k, 25k when GoSend 35k)
-  const ongkirJne = validatePromoCode('ONGKIRFREE', SEED_PROMO_CODES, [sigItem], 15000)
+  // BUNDLE2 requires min 250k and applies fixed 35k discount
+  const bundleRejected = validatePromoCode('BUNDLE2', SEED_PROMO_CODES, [sigItem], 15000)
+  assert.equal(bundleRejected.valid, false)
+  const bundleApplied = validatePromoCode('BUNDLE2', SEED_PROMO_CODES, [sigItem, customItem], 15000)
+  assert.equal(bundleApplied.valid, true)
+  assert.equal(bundleApplied.productDiscount, 35000)
+
+  // ONGKIRFREE requires min 300k and caps at shipping cost (15k when JNE 15k, 25k when GoSend 35k)
+  const ongkirRejected = validatePromoCode('ONGKIRFREE', SEED_PROMO_CODES, [sigItem], 15000)
+  assert.equal(ongkirRejected.valid, false)
+  const ongkirJne = validatePromoCode('ONGKIRFREE', SEED_PROMO_CODES, [sigItem, customItem], 15000)
   assert.equal(ongkirJne.shippingDiscount, 15000)
-  const ongkirGoSend = validatePromoCode('ONGKIRFREE', SEED_PROMO_CODES, [sigItem], 35000)
+  const ongkirGoSend = validatePromoCode('ONGKIRFREE', SEED_PROMO_CODES, [sigItem, customItem], 35000)
   assert.equal(ongkirGoSend.shippingDiscount, 25000)
 })
 

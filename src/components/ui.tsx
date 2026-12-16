@@ -2,8 +2,7 @@ import { useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { MinusIcon as Minus } from '@phosphor-icons/react/dist/csr/Minus'
 import { PlusIcon as Plus } from '@phosphor-icons/react/dist/csr/Plus'
-import { ImageBrokenIcon as ImageOff } from '@phosphor-icons/react/dist/csr/ImageBroken'
-import { assetUrl } from '../lib/assets'
+import { resolveProductImage } from '../lib/media'
 import type { Product } from '../types'
 
 export function Button({
@@ -104,18 +103,9 @@ export function ProductImage({
   compact?: boolean
 }) {
   const [failedSources, setFailedSources] = useState<string[]>([])
-  const placeholder = compact
-    ? assetUrl(
-        product.gender === 'Wanita'
-          ? 'images/catalog/perfume-studio.jpg'
-          : 'images/catalog/perfume-closeup.jpg',
-      )
-    : undefined
-  const originalSrc = product.image ? assetUrl(product.image) : undefined
-  const original = originalSrc && !failedSources.includes(originalSrc) ? originalSrc : undefined
-  const source =
-    original || (placeholder && !failedSources.includes(placeholder) ? placeholder : undefined)
-  const illustrative = !!source && source === placeholder
+  const resolved = resolveProductImage(product)
+  const source = !failedSources.includes(resolved.src) ? resolved.src : undefined
+  const illustrative = !!source && resolved.illustrative
 
   return (
     <div
@@ -127,14 +117,61 @@ export function ProductImage({
           src={source}
           alt={illustrative ? `Ilustrasi botol ${product.name}` : product.name}
           loading="lazy"
+          decoding="async"
           onError={() => setFailedSources((previous) => [...previous, source])}
         />
       ) : (
-        <>
-          <ImageOff aria-hidden="true" size={25} weight="regular" />
-          <span>{compact ? 'Fresh & Go Signature' : 'Signature Eau de Parfum'}</span>
+        <div
+          className="flex flex-col items-center justify-center gap-2 text-center"
+          style={{
+            width: '100%',
+            height: '100%',
+            background: `linear-gradient(155deg, color-mix(in srgb, ${product.colors[0]} 22%, #FAF9F5), #EFECE4)`,
+          }}
+        >
+          <svg
+            width={compact ? 42 : 56}
+            height={compact ? 58 : 76}
+            viewBox="0 0 56 76"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect x="21" y="4" width="14" height="10" rx="2" fill="#111210" />
+            <rect x="24" y="14" width="8" height="7" fill="#D5D2C6" />
+            <rect
+              x="10"
+              y="21"
+              width="36"
+              height="49"
+              rx="6"
+              fill="#FFFFFF"
+              fillOpacity="0.82"
+              stroke="#111210"
+              strokeWidth="1.5"
+            />
+            <rect
+              x="13"
+              y="36"
+              width="30"
+              height="31"
+              rx="3"
+              fill={product.colors[0]}
+              fillOpacity="0.55"
+            />
+            <rect
+              x="16"
+              y="32"
+              width="24"
+              height="18"
+              rx="2"
+              fill="#FAF9F5"
+              stroke="#E6E4DC"
+              strokeWidth="1"
+            />
+          </svg>
+          <span>{compact ? product.family : 'Signature Eau de Parfum'}</span>
           {!compact && <strong>{product.name}</strong>}
-        </>
+        </div>
       )}
     </div>
   )
