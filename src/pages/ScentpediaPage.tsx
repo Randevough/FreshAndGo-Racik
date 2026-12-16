@@ -8,13 +8,14 @@ import { SCENT_FAMILIES } from '../data/products'
 import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import { formatRupiah, getValidPairings } from '../lib/scentPricing'
 import { Button, EmptyState } from '../components/ui'
+import ModalShell from '../components/ModalShell'
 import type { NoteLayer, ScentFamily } from '../types'
 import '../components/scentpedia/scentpedia.css'
 
 const LAYER_TABS: Array<{ key: 'all' | NoteLayer; label: string }> = [
   { key: 'all', label: 'Semua Layer' },
   { key: 'top', label: 'Top Notes' },
-  { key: 'middle', label: 'Middle Notes' },
+  { key: 'middle', label: 'Heart Notes' },
   { key: 'base', label: 'Base Notes' },
 ]
 
@@ -24,12 +25,19 @@ const LAYER_LABELS: Record<NoteLayer, string> = {
   base: 'Base Note',
 }
 
+const LAYER_CONTEXT: Record<'all' | NoteLayer, string> = {
+  all: 'Top 5-15m (Opening) / Heart 2-4h (Karakter) / Base 6-12h+ (Dry-Down)',
+  top: 'Top 5-15m: Aroma pembuka yang langsung tercium saat semprotan pertama, biasanya segar dan ringan.',
+  middle: 'Heart 2-4h: Inti identitas parfum yang muncul setelah opening mereda dan menentukan kepribadian wangi.',
+  base: 'Base 6-12h+: Fondasi hangat tahan lama yang bertahan paling lama di kulit dan mengikat keseluruhan aroma.',
+}
+
 export default function ScentpediaPage() {
   const { notes } = useStoreData()
   const [layer, setLayer] = useState<'all' | NoteLayer>('all')
   const [family, setFamily] = useState<'all' | ScentFamily>('all')
   const [query, setQuery] = useState('')
-  const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const [peekNoteId, setPeekNoteId] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('id')
@@ -42,54 +50,23 @@ export default function ScentpediaPage() {
     })
   }, [notes, layer, family, query])
 
-  const jumpToNote = (targetId: string) => {
-    setLayer('all')
-    setFamily('all')
-    setQuery('')
-    setHighlightedId(targetId)
-    requestAnimationFrame(() => {
-      document.getElementById(`note-card-${targetId}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      })
-    })
-  }
+  const peekNote = useMemo(
+    () => (peekNoteId ? notes.find((n) => n.id === peekNoteId) ?? null : null),
+    [notes, peekNoteId],
+  )
+  const peekPairings = useMemo(
+    () => (peekNote ? getValidPairings(notes, peekNote) : []),
+    [notes, peekNote],
+  )
 
   return (
     <section className="wrap page-section">
       <div className="scentpedia-head">
         <h1>Scentpedia</h1>
         <p>
-          Panduan interaktif 18 bibit parfum Fresh &amp; Go. Kenali lapisan Top, Heart, dan Base
-          Notes lalu langsung coba racik di Scent Lab.
+          Panduan interaktif 18 bibit parfum Fresh &amp; Go. Kenali karakter tiap aroma dan
+          langsung racik di Scent Lab.
         </p>
-      </div>
-
-      <div className="scentpedia-explainer" aria-label="Penjelasan piramida aroma">
-        <article className="scentpedia-layer-box">
-          <div className="flex items-center justify-between gap-2">
-            <span>Top Notes / 5–15 menit pertama</span>
-            <span className="scentpedia-layer-index">01</span>
-          </div>
-          <strong>Kesan Pertama (Opening)</strong>
-          <p>Aroma pembuka yang langsung tercium saat semprotan pertama, biasanya segar dan ringan.</p>
-        </article>
-        <article className="scentpedia-layer-box">
-          <div className="flex items-center justify-between gap-2">
-            <span>Heart Notes / 2–4 jam</span>
-            <span className="scentpedia-layer-index">02</span>
-          </div>
-          <strong>Karakter Utama (Heart)</strong>
-          <p>Inti identitas parfum yang muncul setelah opening mereda dan menentukan kepribadian wangi.</p>
-        </article>
-        <article className="scentpedia-layer-box">
-          <div className="flex items-center justify-between gap-2">
-            <span>Base Notes / 6–12+ jam</span>
-            <span className="scentpedia-layer-index">03</span>
-          </div>
-          <strong>Penutup Tahan Lama (Dry-Down)</strong>
-          <p>Fondasi hangat yang bertahan paling lama di kulit dan mengikat keseluruhan aroma.</p>
-        </article>
       </div>
 
       <div className="scentpedia-controls">
@@ -136,6 +113,10 @@ export default function ScentpediaPage() {
           </div>
         </div>
 
+        <p className="scentpedia-context-bar" aria-live="polite">
+          {LAYER_CONTEXT[layer]}
+        </p>
+
         <div className="scentpedia-chips" role="group" aria-label="Filter scent family">
           <button
             type="button"
@@ -165,21 +146,25 @@ export default function ScentpediaPage() {
 
       {filtered.length ? (
         <div className="scentpedia-grid">
-          {filtered.map((note, idx) => {
-            const pairings = getValidPairings(notes, note)
-            return (
-              <m.article
-                layout="position"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.22,
-                  delay: Math.min(idx, 5) * 0.035,
-                  ease: SILK_EASE,
-                }}
-                key={note.id}
-                id={`note-card-${note.id}`}
-                className={`scentpedia-card ${highlightedId === note.id ? 'is-highlighted' : ''}`}
+          {filtered.map((note, idx) => (
+            <m.article
+              layout="position"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.22,
+                delay: Math.min(idx, 5) * 0.035,
+                ease: SILK_EASE,
+              }}
+              key={note.id}
+              id={`note-card-${note.id}`}
+              className="scentpedia-card"
+            >
+              <button
+                type="button"
+                className="scentpedia-card-trigger"
+                onClick={() => setPeekNoteId(note.id)}
+                aria-label={`Buka detail dan pairing untuk ${note.name}`}
               >
                 <div className="scentpedia-card-top">
                   <div className="scentpedia-title-wrap">
@@ -193,7 +178,7 @@ export default function ScentpediaPage() {
                       }
                       aria-hidden="true"
                     />
-                    <div>
+                    <div className="min-w-0">
                       <p className="editorial-eyebrow">
                         {LAYER_LABELS[note.layer]} / {note.family}
                       </p>
@@ -205,65 +190,53 @@ export default function ScentpediaPage() {
                       {formatRupiah(note.pricePerMl)}/ml
                     </strong>
                     {!note.inStock ? (
-                      <span className="fng-tag-danger">Stok Lab Habis</span>
+                      <span className="fng-tag-danger">Stok Habis</span>
                     ) : note.tier === 'reserve' ? (
                       <span className="fng-tag-outline">Reserve</span>
                     ) : null}
                   </div>
                 </div>
 
-                <p className="text-sm font-medium">{note.shortVibe}</p>
-                <p className="text-sm text-muted">{note.description}</p>
+                <p className="scentpedia-vibe">{note.shortVibe}</p>
 
-                <div className="scentpedia-intensity" aria-label={`Intensitas ${note.intensity} dari 5`}>
-                  <span>Intensitas</span>
-                  <span className="scentpedia-dots" aria-hidden="true">
-                    {[1, 2, 3, 4, 5].map((dot) => (
-                      <span
-                        key={dot}
-                        className={`scentpedia-dot ${dot <= note.intensity ? 'is-filled' : ''}`}
-                      />
-                    ))}
+                <div
+                  className="scentpedia-intensity"
+                  aria-label={`Intensitas ${note.intensity} dari 5`}
+                >
+                  <span className="editorial-eyebrow">Intensitas</span>
+                  <span className="scentpedia-intensity-track" aria-hidden="true">
+                    <span
+                      className="scentpedia-intensity-fill"
+                      style={{ width: `${(note.intensity / 5) * 100}%` }}
+                    />
                   </span>
+                  <span className="text-xs text-muted tabular-nums">{note.intensity}/5</span>
                 </div>
+              </button>
 
-                <p className="editorial-eyebrow">{note.occasions.join(' / ')}</p>
-
-                {pairings.length > 0 && (
-                  <div>
-                    <p className="text-xs font-semibold text-muted mb-1.5">Best Pairings:</p>
-                    <div className="scentpedia-pairings">
-                      {pairings.map((pair) => (
-                        <button
-                          key={pair.id}
-                          type="button"
-                          className="scentpedia-pairing-btn"
-                          onClick={() => jumpToNote(pair.id)}
-                        >
-                          {pair.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              <div className="scentpedia-card-foot">
+                <button
+                  type="button"
+                  className="btn btn-secondary scentpedia-detail-btn"
+                  onClick={() => setPeekNoteId(note.id)}
+                >
+                  Detail &amp; Pairing
+                </button>
+                {note.inStock ? (
+                  <Link
+                    to={`/scent-lab?addNote=${note.id}`}
+                    className="btn btn-secondary scentpedia-racik-btn"
+                  >
+                    Racik <ArrowRight className="arrow-motion arrow-right" size={15} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Button variant="secondary" disabled>
+                    Habis
+                  </Button>
                 )}
-
-                <div className="scentpedia-card-foot">
-                  {note.inStock ? (
-                    <Link
-                      to={`/scent-lab?addNote=${note.id}`}
-                      className="btn btn-primary w-full"
-                    >
-                      Racik dengan Note Ini <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <Button disabled className="w-full">
-                      Stok Lab Habis
-                    </Button>
-                  )}
-                </div>
-              </m.article>
-            )
-          })}
+              </div>
+            </m.article>
+          ))}
         </div>
       ) : (
         <EmptyState title="Note tidak ditemukan">
@@ -279,6 +252,101 @@ export default function ScentpediaPage() {
           </Button>
         </EmptyState>
       )}
+
+      <ModalShell
+        open={Boolean(peekNote)}
+        onClose={() => setPeekNoteId(null)}
+        titleId="scentpedia-peek-title"
+        title={peekNote?.name ?? ''}
+        subtitle={
+          peekNote
+            ? `${LAYER_LABELS[peekNote.layer]} / ${peekNote.family} / ${formatRupiah(peekNote.pricePerMl)}/ml`
+            : undefined
+        }
+        closeLabel="Tutup detail bibit aroma"
+      >
+        {peekNote && (
+          <div className="scentpedia-sheet">
+            <div className="scentpedia-sheet-hero">
+              <span
+                className="scentpedia-swatch scentpedia-swatch-lg"
+                style={
+                  {
+                    backgroundColor: peekNote.colorHex,
+                    '--swatch-color': peekNote.colorHex,
+                  } as CSSProperties
+                }
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">{peekNote.shortVibe}</p>
+                <p className="editorial-eyebrow mt-1">{peekNote.occasions.join(' / ')}</p>
+              </div>
+              {!peekNote.inStock ? (
+                <span className="fng-tag-danger ml-auto">Stok Lab Habis</span>
+              ) : peekNote.tier === 'reserve' ? (
+                <span className="fng-tag-outline ml-auto">Reserve</span>
+              ) : null}
+            </div>
+
+            <p className="text-sm text-muted">{peekNote.description}</p>
+
+            <div className="scentpedia-intensity" aria-label={`Intensitas ${peekNote.intensity} dari 5`}>
+              <span className="editorial-eyebrow">Intensitas</span>
+              <span className="scentpedia-intensity-track" aria-hidden="true">
+                <span
+                  className="scentpedia-intensity-fill"
+                  style={{ width: `${(peekNote.intensity / 5) * 100}%` }}
+                />
+              </span>
+              <span className="text-xs font-semibold tabular-nums">{peekNote.intensity}/5</span>
+            </div>
+
+            {peekPairings.length > 0 && (
+              <div className="grid gap-2">
+                <span className="editorial-eyebrow">Best Pairings (klik untuk lihat)</span>
+                <div className="scentpedia-pairings">
+                  {peekPairings.map((pair) => (
+                    <button
+                      key={pair.id}
+                      type="button"
+                      className="scentpedia-pairing-btn"
+                      onClick={() => setPeekNoteId(pair.id)}
+                    >
+                      <span
+                        className="note-dot"
+                        style={{ backgroundColor: pair.colorHex }}
+                        aria-hidden="true"
+                      />
+                      <span>{pair.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-line flex flex-wrap gap-2">
+              {peekNote.inStock ? (
+                <Link
+                  to={`/scent-lab?addNote=${peekNote.id}`}
+                  className="btn btn-primary flex-1"
+                  onClick={() => setPeekNoteId(null)}
+                >
+                  Racik dengan Note Ini{' '}
+                  <ArrowRight className="arrow-motion arrow-right" size={16} aria-hidden="true" />
+                </Link>
+              ) : (
+                <Button disabled className="flex-1">
+                  Stok Lab Habis
+                </Button>
+              )}
+              <Button variant="secondary" type="button" onClick={() => setPeekNoteId(null)}>
+                Tutup
+              </Button>
+            </div>
+          </div>
+        )}
+      </ModalShell>
     </section>
   )
 }

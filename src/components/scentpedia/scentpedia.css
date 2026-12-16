@@ -1,14 +1,26 @@
-.scentpedia-head { display: grid; gap: var(--space-3); margin-bottom: var(--space-8); }
+.scentpedia-head { display: grid; gap: var(--space-2); margin-bottom: var(--space-6); }
 .scentpedia-head p { max-width: 60ch; color: var(--color-muted); }
 
-.scentpedia-explainer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-8); }
-.scentpedia-layer-box { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); padding: 20px; display: grid; gap: 6px; }
-.scentpedia-layer-index { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.scentpedia-layer-box strong { font-size: var(--type-body); font-weight: var(--weight-strong); color: var(--color-ink); }
-.scentpedia-layer-box span { font-size: var(--type-caption); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.scentpedia-layer-box p { font-size: var(--type-small); color: var(--color-muted); }
+.scentpedia-controls {
+  display: grid;
+  gap: 12px;
+  margin-bottom: var(--space-6);
+  padding: 16px 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
 
-.scentpedia-controls { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); padding: 20px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.scentpedia-context-bar {
+  font-size: var(--type-caption);
+  color: var(--color-muted);
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  line-height: 1.45;
+  margin: 0;
+}
 
 .scentpedia-tabs {
   padding: 4px;
@@ -27,10 +39,11 @@
   font-size: var(--type-small);
   font-weight: var(--weight-strong);
   color: var(--color-muted);
-  transition: color 220ms var(--motion-ease);
+  transition: color 220ms var(--motion-ease), transform 90ms ease-out;
   z-index: 1;
 }
 
+.scentpedia-tab:active { transform: scale(0.97); }
 .scentpedia-tab[aria-pressed='true'] { color: #FFFFFF; }
 
 .scentpedia-tab-bg {
@@ -42,7 +55,25 @@
 }
 
 .scentpedia-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.scentpedia-chip { min-height: 36px; padding: 6px 13px; border-radius: var(--radius-control); border: 1px solid var(--color-line); background: var(--color-paper); font-size: var(--type-caption); font-weight: var(--weight-strong); color: var(--color-muted); transition: background 220ms var(--motion-ease), border-color 220ms var(--motion-ease), color 220ms var(--motion-ease); }
+.scentpedia-chip {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  font-size: var(--type-caption);
+  font-weight: var(--weight-strong);
+  color: var(--color-muted);
+  transition: background 180ms var(--motion-ease), border-color 180ms var(--motion-ease), color 180ms var(--motion-ease), transform 90ms ease-out;
+}
+.scentpedia-chip:active { transform: scale(0.97); }
+@media (hover: hover) {
+  .scentpedia-chip:not([aria-pressed='true']):hover {
+    border-color: var(--color-ink);
+    background: var(--color-surface-muted);
+    color: var(--color-ink);
+  }
+}
 .scentpedia-chip[aria-pressed='true'] { background: var(--color-ink); border-color: var(--color-ink); color: #FFFFFF; }
 
 .scentpedia-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
@@ -54,12 +85,23 @@
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 14px;
   transition: border-color 220ms var(--motion-ease), transform 220ms var(--motion-ease);
 }
 
+.scentpedia-card-trigger {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  color: inherit;
+}
+
 .scentpedia-card h2 {
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -70,39 +112,111 @@
     border-color: var(--color-line-strong);
     transform: translateY(-3px);
   }
-}
-
-.scentpedia-card.is-highlighted {
-  border: 1.5px solid var(--color-ink);
-  box-shadow: 0 0 0 3px var(--color-surface-muted);
+  .scentpedia-card:hover .scentpedia-racik-btn {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: #FFFFFF;
+  }
 }
 
 .scentpedia-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.scentpedia-title-wrap { display: flex; align-items: center; gap: 12px; }
+.scentpedia-title-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
 .scentpedia-swatch {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: var(--radius-round);
   border: 1.5px solid rgba(17, 18, 16, 0.16);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--swatch-color, var(--color-ink)) 18%, transparent);
   flex-shrink: 0;
 }
 
-.scentpedia-badges { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 700; }
-.scentpedia-badge { padding: 3px 8px; border-radius: var(--radius-badge); background: var(--color-surface-muted); border: 1px solid var(--color-line); color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.scentpedia-badge.is-out { background: var(--color-danger-soft); border-color: #F1C5C2; color: var(--color-danger); }
+.scentpedia-swatch-lg {
+  width: 24px;
+  height: 24px;
+}
 
-.scentpedia-intensity { display: flex; align-items: center; gap: 6px; font-size: var(--type-caption); color: var(--color-muted); }
-.scentpedia-dots { display: inline-flex; gap: 4px; }
-.scentpedia-dot { width: 7px; height: 7px; border-radius: var(--radius-round); background: var(--color-line); }
-.scentpedia-dot.is-filled { background: var(--color-ink); }
+.scentpedia-vibe {
+  font-size: var(--type-small);
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
 
-.scentpedia-pairings { display: flex; flex-wrap: wrap; gap: 6px; }
-.scentpedia-pairing-btn { padding: 4px 10px; border-radius: var(--radius-control); border: 1px solid var(--color-line); background: var(--color-paper); font-size: 12px; color: var(--color-ink); transition: background 220ms var(--motion-ease), border-color 220ms var(--motion-ease); }
-@media (hover: hover) { .scentpedia-pairing-btn:hover { background: var(--color-surface-muted); border-color: var(--color-line-strong); } }
+.scentpedia-intensity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 
-.scentpedia-card-foot { margin-top: auto; padding-top: var(--space-3); }
+.scentpedia-intensity-track {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-round);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.scentpedia-intensity-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-round);
+  background: var(--color-ink);
+}
+
+.scentpedia-card-foot {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.scentpedia-detail-btn,
+.scentpedia-racik-btn {
+  min-height: 40px;
+  padding: 8px 12px;
+}
+
+/* Atelier Note Quick Peek Sheet */
+.scentpedia-sheet {
+  display: grid;
+  gap: 16px;
+}
+
+.scentpedia-sheet-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+}
+
+.scentpedia-pairings { display: flex; flex-wrap: wrap; gap: 8px; }
+.scentpedia-pairing-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  transition: background 180ms var(--motion-ease), border-color 180ms var(--motion-ease), transform 90ms ease-out;
+}
+.scentpedia-pairing-btn:active { transform: scale(0.97); }
+@media (hover: hover) {
+  .scentpedia-pairing-btn:hover {
+    background: var(--color-surface-muted);
+    border-color: var(--color-ink);
+  }
+}
 
 @media (max-width: 1000px) { .scentpedia-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .scentpedia-explainer, .scentpedia-grid { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .scentpedia-grid { grid-template-columns: 1fr; } }

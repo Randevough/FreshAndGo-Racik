@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
+import { CaretDownIcon as CaretDown } from '@phosphor-icons/react/dist/csr/CaretDown'
+import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
 import { PlusIcon as Plus } from '@phosphor-icons/react/dist/csr/Plus'
+import { SlidersHorizontalIcon as Sliders } from '@phosphor-icons/react/dist/csr/SlidersHorizontal'
+import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
@@ -62,6 +66,7 @@ export default function CommunityPage() {
   const [search, setSearch] = useState('')
   const [occasion, setOccasion] = useState<'Semua' | Occasion>('Semua')
   const [family, setFamily] = useState<'Semua' | ScentFamily>('Semua')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [quickBuyBlend, setQuickBuyBlend] = useState<CommunityBlend | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [pendingLikeId, setPendingLikeId] = useState<string | null>(null)
@@ -184,6 +189,9 @@ export default function CommunityPage() {
     setToast(`"${blend.name}" (${sizeMl} ml ${concentration}) ditambahkan ke Unified Cart.`)
   }
 
+  const activeFilterCount = (occasion !== 'Semua' ? 1 : 0) + (family !== 'Semua' ? 1 : 0)
+  const hasAnyFilter = Boolean(search.trim()) || activeFilterCount > 0 || activeTab !== 'all'
+
   const resetFilters = () => {
     setSearch('')
     setOccasion('Semua')
@@ -261,52 +269,127 @@ export default function CommunityPage() {
         })}
       </div>
 
-      <div className="community-filters">
-        <input
-          type="search"
-          className="input"
-          aria-label="Cari racikan komunitas"
-          placeholder="Cari nama racikan, @kreator, atau aroma note (mis. Bergamot, Espresso)..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div className="community-toolbar-wrap">
+        <div className="community-toolbar">
+          <div className="community-search-box">
+            <Search size={16} aria-hidden="true" className="community-search-icon" />
+            <input
+              type="search"
+              className="input"
+              style={{ paddingLeft: 38 }}
+              aria-label="Cari racikan komunitas"
+              placeholder="Cari nama racikan, @kreator, atau note (Bergamot, Espresso)..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
 
-        <div className="community-filter-row" role="group" aria-label="Filter Occasion">
-          <span className="community-filter-label">Occasion:</span>
-          {OCCASIONS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="filter-chip"
-              aria-pressed={occasion === item}
-              onClick={() => setOccasion(item)}
-            >
-              {item}
-            </button>
-          ))}
+          <button
+            type="button"
+            className="btn btn-secondary community-filter-toggle"
+            aria-expanded={filtersOpen}
+            aria-controls="community-filter-drawer"
+            onClick={() => setFiltersOpen((v) => !v)}
+          >
+            <Sliders size={16} aria-hidden="true" />
+            <span>Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+            <CaretDown
+              size={14}
+              aria-hidden="true"
+              className={`community-filter-caret ${filtersOpen ? 'is-open' : ''}`}
+            />
+          </button>
         </div>
 
-        <div className="community-filter-row" role="group" aria-label="Filter Scent Family">
-          <span className="community-filter-label">Family:</span>
-          {FAMILIES.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="filter-chip"
-              aria-pressed={family === item}
-              onClick={() => setFamily(item)}
+        <AnimatePresence initial={false}>
+          {filtersOpen && (
+            <m.div
+              id="community-filter-drawer"
+              className="community-filter-drawer"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: SILK_EASE }}
             >
-              {item}
+              <div className="community-filters">
+                <div className="community-filter-row" role="group" aria-label="Filter Occasion">
+                  <span className="community-filter-label">Occasion</span>
+                  {OCCASIONS.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className="filter-chip"
+                      aria-pressed={occasion === item}
+                      onClick={() => setOccasion(item)}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="community-filter-row" role="group" aria-label="Filter Scent Family">
+                  <span className="community-filter-label">Family</span>
+                  {FAMILIES.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className="filter-chip"
+                      aria-pressed={family === item}
+                      onClick={() => setFamily(item)}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
+
+        {(activeFilterCount > 0 || search.trim()) && (
+          <div className="community-active-chips" aria-label="Filter aktif">
+            {search.trim() && (
+              <button
+                type="button"
+                className="community-active-chip"
+                onClick={() => setSearch('')}
+              >
+                <span>Cari: &ldquo;{search.trim()}&rdquo;</span>
+                <X size={12} aria-hidden="true" />
+              </button>
+            )}
+            {occasion !== 'Semua' && (
+              <button
+                type="button"
+                className="community-active-chip"
+                onClick={() => setOccasion('Semua')}
+              >
+                <span>Occasion: {occasion}</span>
+                <X size={12} aria-hidden="true" />
+              </button>
+            )}
+            {family !== 'Semua' && (
+              <button
+                type="button"
+                className="community-active-chip"
+                onClick={() => setFamily('Semua')}
+              >
+                <span>Family: {family}</span>
+                <X size={12} aria-hidden="true" />
+              </button>
+            )}
+            <button type="button" className="text-link text-xs" onClick={resetFilters}>
+              Reset
             </button>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="community-meta-bar">
-        <span>Menampilkan {filteredBlends.length} racikan</span>
-        {(search || occasion !== 'Semua' || family !== 'Semua' || activeTab !== 'all') && (
+        <span className="tabular-nums">Menampilkan {filteredBlends.length} racikan</span>
+        {hasAnyFilter && activeFilterCount === 0 && !search.trim() && (
           <button type="button" className="text-link" onClick={resetFilters}>
-            Reset Filter
+            Reset Tab
           </button>
         )}
       </div>
