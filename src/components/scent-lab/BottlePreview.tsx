@@ -115,6 +115,9 @@ export default function BottlePreview({
             <clipPath id="fng-glass-clip">
               <rect x="46" y="80" width="128" height="170" rx="16" />
             </clipPath>
+            <clipPath id="fng-inner-liquid-clip">
+              <rect x="50" y="86" width="120" height="146" rx="10" />
+            </clipPath>
           </defs>
 
           {/* 380-450ms Organic 3-layer Perfume Mist Dissipation */}
@@ -178,7 +181,7 @@ export default function BottlePreview({
             strokeOpacity="0.18"
           />
 
-          {/* Apothecary glass body */}
+          {/* Apothecary glass body fill (behind liquid) */}
           <rect
             x="44"
             y="78"
@@ -186,26 +189,25 @@ export default function BottlePreview({
             height="174"
             rx="16"
             fill="var(--color-surface)"
-            stroke="var(--color-ink)"
-            strokeOpacity="0.24"
-            strokeWidth="1.5"
           />
 
-          {/* Morphing 3-layer perfume liquid (weighted SPRING_LUXURY_MORPH) */}
-          <m.g
-            animate={{ scaleY: fillScale }}
-            transition={SPRING_LUXURY_MORPH}
-            style={{ transformOrigin: '110px 244px' }}
-          >
-            <rect x="50" y="96" width="120" height="148" rx="10" fill="url(#fng-liquid-grad)" />
-            <path
-              d="M52 104 Q82 98 110 104 T168 104"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeOpacity="0.55"
-              strokeWidth="2"
-            />
-          </m.g>
+          {/* Morphing 3-layer perfume liquid strictly clipped inside inner glass cavity (y=86..232) */}
+          <g clipPath="url(#fng-inner-liquid-clip)">
+            <m.g
+              animate={{ scaleY: fillScale }}
+              transition={SPRING_LUXURY_MORPH}
+              style={{ transformOrigin: '110px 232px' }}
+            >
+              <rect x="50" y="86" width="120" height="146" rx="8" fill="url(#fng-liquid-grad)" />
+              <path
+                d="M52 94 Q82 88 110 94 T168 94"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeOpacity="0.55"
+                strokeWidth="2"
+              />
+            </m.g>
+          </g>
 
           {/* Glass reflection overlay */}
           <rect x="48" y="82" width="124" height="166" rx="12" fill="url(#fng-glass-shine)" />
@@ -228,7 +230,7 @@ export default function BottlePreview({
             )}
           </g>
 
-          {/* Thick glass base */}
+          {/* Thick glass base (rendered above liquid layer) */}
           <rect
             x="50"
             y="232"
@@ -236,7 +238,20 @@ export default function BottlePreview({
             height="14"
             rx="6"
             fill="var(--color-paper)"
-            fillOpacity="0.68"
+            fillOpacity="0.88"
+          />
+
+          {/* Crisp outer bottle glass stroke (rendered above liquid and glass base) */}
+          <rect
+            x="44"
+            y="78"
+            width="132"
+            height="174"
+            rx="16"
+            fill="none"
+            stroke="var(--color-ink)"
+            strokeOpacity="0.24"
+            strokeWidth="1.5"
           />
 
           {/* Minimalist embossed paper label */}

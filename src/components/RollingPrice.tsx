@@ -1,5 +1,5 @@
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { SILK_EASE } from '../lib/motion'
+import { useEffect, useRef, useState } from 'react'
+import { m, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { formatRupiah } from '../lib/scentPricing'
 
 interface RollingPriceProps {
@@ -9,6 +9,25 @@ interface RollingPriceProps {
 
 export default function RollingPrice({ amount, className = '' }: RollingPriceProps) {
   const prefersReduced = useReducedMotion()
+  const spring = useSpring(amount, { stiffness: 260, damping: 30, mass: 0.8 })
+  const display = useTransform(spring, (latest) => formatRupiah(Math.round(latest)))
+  const [pulsing, setPulsing] = useState(false)
+  const mountedRef = useRef(false)
+
+  useEffect(() => {
+    if (prefersReduced) {
+      spring.jump(amount)
+      return
+    }
+    spring.set(amount)
+    if (!mountedRef.current) {
+      mountedRef.current = true
+      return
+    }
+    setPulsing(true)
+    const timer = window.setTimeout(() => setPulsing(false), 200)
+    return () => window.clearTimeout(timer)
+  }, [amount, prefersReduced, spring])
 
   if (prefersReduced) {
     return (
@@ -19,22 +38,11 @@ export default function RollingPrice({ amount, className = '' }: RollingPricePro
   }
 
   return (
-    <span
-      className={`inline-flex overflow-hidden align-baseline tabular-nums ${className}`.trim()}
+    <m.span
+      className={`rolling-price inline-block tabular-nums ${pulsing ? 'is-pulsing' : ''} ${className}`.trim()}
       aria-live="polite"
     >
-      <AnimatePresence mode="popLayout" initial={false}>
-        <m.span
-          key={amount}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.22, ease: SILK_EASE }}
-          className="inline-block tabular-nums"
-        >
-          {formatRupiah(amount)}
-        </m.span>
-      </AnimatePresence>
-    </span>
+      {display}
+    </m.span>
   )
 }
