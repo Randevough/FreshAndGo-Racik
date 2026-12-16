@@ -38,7 +38,7 @@ export default function AdminPage() {
 
   if (currentUser?.role !== 'admin') {
     return (
-      <section className="wrap page-section">
+      <section className="wrap page-section admin-page">
         <EmptyState title="Akses Mini Admin Panel">
           <p className="mb-6 text-muted">
             Halaman ini hanya tersedia untuk akun Admin. Gunakan 1-klik di bawah untuk masuk

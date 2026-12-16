@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
+import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
+import { CopyIcon as Copy } from '@phosphor-icons/react/dist/csr/Copy'
 import { ListIcon as Menu } from '@phosphor-icons/react/dist/csr/List'
 import { BagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/Bag'
 import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
@@ -26,8 +28,16 @@ export default function SiteLayout() {
   const { count } = useCart()
   const { currentUser } = useAuth()
   const [menu, setMenu] = useState(false)
+  const [promoDismissed, setPromoDismissed] = useState(false)
+  const [promoCopied, setPromoCopied] = useState(false)
   const { pathname, search } = useLocation()
   const outlet = useOutlet()
+
+  const handleCopyPromo = () => {
+    navigator.clipboard?.writeText('FRESH15').catch(() => {})
+    setPromoCopied(true)
+    window.setTimeout(() => setPromoCopied(false), 1800)
+  }
 
   const navLinks =
     currentUser?.role === 'admin'
@@ -75,6 +85,39 @@ export default function SiteLayout() {
       <a className="skip-link" href="#main">
         Lompat ke konten utama
       </a>
+      {!promoDismissed && (
+        <div className="fng-announcement-bar" role="region" aria-label="Penawaran spesial">
+          <div className="wrap fng-announcement-inner">
+            <span className="fng-announcement-text">
+              Diskon 15% untuk pembelian pertama (min. Rp 150.000) dengan kode
+            </span>
+            <button
+              type="button"
+              className="fng-announcement-code"
+              onClick={handleCopyPromo}
+              aria-label="Salin kode promo FRESH15"
+            >
+              <span>FRESH15</span>
+              {promoCopied ? (
+                <>
+                  <Check size={12} weight="bold" aria-hidden="true" />
+                  <span>Tersalin</span>
+                </>
+              ) : (
+                <Copy size={12} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              className="fng-announcement-close"
+              aria-label="Tutup banner promo"
+              onClick={() => setPromoDismissed(true)}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
       <header className="site-header">
         <div className="wrap header-inner">
           <Link to="/" aria-label="Fresh & Go Perfume, beranda" className="no-underline">

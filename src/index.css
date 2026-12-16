@@ -261,7 +261,7 @@ body:has(.landing-page) { min-width:0; }
 @media(hover:hover) and (pointer:fine) {
  .collection-card:hover { transform:translateY(-3px); border-color:#939786; }
  .collection-card:hover .collection-bottle { transform:translateY(-4px) rotate(-2deg); }
- .collection-card:hover .collection-action svg,.btn:hover svg,.text-link:hover svg { transform:translateX(3px); }
+ .collection-card:hover .collection-action svg { transform:translateX(3px); }
 }
 @media(min-width:480px) { .hero-actions { display:flex; } .collection-card { padding:28px; } .collection-bottle { width:95px; height:202px; right:24px; } .bottle-body { height:157px; } .collection-copy { max-width:calc(100% - 110px); } }
 @media(min-width:700px) {
@@ -836,14 +836,23 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   overflow: hidden;
   border-radius: var(--radius-control);
   transition:
-    background 180ms var(--motion-ease),
-    color 180ms var(--motion-ease),
-    border-color 180ms var(--motion-ease),
-    transform 90ms ease-out;
+    background 200ms var(--motion-ease),
+    color 200ms var(--motion-ease),
+    border-color 200ms var(--motion-ease),
+    box-shadow 200ms var(--motion-ease),
+    transform 160ms var(--motion-ease),
+    opacity 120ms ease-out;
+}
+
+.btn svg,
+.text-link svg {
+  flex-shrink: 0;
+  transition: transform 220ms var(--motion-ease);
 }
 
 .btn:active:not(:disabled) {
   transform: scale(0.97);
+  transition-duration: 90ms;
 }
 
 .btn-primary {
@@ -858,27 +867,33 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   inset: 0;
   background: linear-gradient(
     110deg,
-    transparent 25%,
-    rgba(255, 255, 255, 0.16) 50%,
-    transparent 75%
+    transparent 20%,
+    rgba(250, 249, 245, 0.24) 50%,
+    transparent 80%
   );
-  transform: translateX(-120%);
-  transition: transform 420ms var(--motion-ease);
+  transform: translateX(-125%);
+  transition: transform 460ms var(--motion-ease);
   pointer-events: none;
 }
 
 @media (hover: hover) {
   .btn-primary:hover:not(:disabled) {
-    background: #262823;
-    border-color: #262823;
-    transform: translateY(-1px);
+    background: #1C1E1A;
+    border-color: #1C1E1A;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(17, 18, 16, 0.14);
   }
   .btn-primary:hover:not(:disabled)::after {
-    transform: translateX(120%);
+    transform: translateX(125%);
   }
   .btn-primary:hover:not(:disabled) .arrow-right {
-    transform: translateX(3px);
+    transform: translateX(4px);
   }
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
 }
 
 .btn-secondary {
@@ -889,14 +904,23 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 
 @media (hover: hover) {
   .btn-secondary:hover:not(:disabled) {
-    border-color: var(--color-ink);
-    background: var(--color-surface-muted);
+    background: #111210;
+    color: #FFFFFF;
+    border-color: #111210;
   }
+  .btn-secondary:hover:not(:disabled) svg {
+    transform: translateX(3px);
+  }
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn-ghost {
   color: var(--color-ink);
   background: transparent;
+  border: 1px solid transparent;
 }
 
 .btn-ghost::after {
@@ -909,21 +933,33 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 200ms var(--motion-ease);
+  transition: transform 220ms var(--motion-ease);
 }
 
 @media (hover: hover) {
   .btn-ghost:hover:not(:disabled) {
-    background: var(--color-surface-muted);
+    background: transparent;
   }
   .btn-ghost:hover:not(:disabled)::after {
     transform: scaleX(1);
   }
+  .btn-ghost:hover:not(:disabled) .arrow-right {
+    transform: translateX(4px);
+  }
+  .btn-ghost:hover:not(:disabled) .arrow-up-right {
+    transform: translate(2px, -2px);
+  }
+}
+
+.btn-ghost:active:not(:disabled) {
+  transform: none;
+  opacity: 0.75;
 }
 
 .text-link {
   position: relative;
   text-decoration: none;
+  transition: opacity 120ms ease-out;
 }
 
 .text-link::after {
@@ -936,18 +972,28 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 200ms var(--motion-ease);
+  transition: transform 220ms var(--motion-ease);
 }
 
 @media (hover: hover) {
   .text-link:hover::after {
     transform: scaleX(1);
   }
+  .text-link:hover .arrow-right {
+    transform: translateX(4px);
+  }
+  .text-link:hover .arrow-up-right {
+    transform: translate(2px, -2px);
+  }
 }
 
-/* Zero-Friction Guardrail: Checkout & Cart +/- stay instant */
+.text-link:active {
+  opacity: 0.75;
+}
+
+/* Zero-Friction Guardrail: Checkout, Cart +/- & Admin stay instant (80-100ms, no lift/sweep) */
 .quantity-control button {
-  transition: background 120ms ease, transform 60ms ease-out;
+  transition: background 90ms ease, transform 80ms ease-out;
 }
 
 .quantity-control button:active:not(:disabled) {
@@ -955,22 +1001,36 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 }
 
 .checkout-page .btn,
-.checkout-page .btn-primary::after {
-  transition: background 100ms ease, border-color 100ms ease, transform 60ms ease-out;
+.cart-layout .btn,
+.admin-page .btn {
+  transition: background 90ms ease, color 90ms ease, border-color 90ms ease, transform 80ms ease-out;
 }
 
-.checkout-page .btn:active:not(:disabled) {
+.checkout-page .btn-primary::after,
+.cart-layout .btn-primary::after,
+.admin-page .btn-primary::after {
+  display: none;
+}
+
+@media (hover: hover) {
+  .checkout-page .btn-primary:hover:not(:disabled),
+  .cart-layout .btn-primary:hover:not(:disabled),
+  .admin-page .btn-primary:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+.checkout-page .btn:active:not(:disabled),
+.cart-layout .btn:active:not(:disabled),
+.admin-page .btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-/* RollingPrice subtle 200ms pulse on total change */
+/* RollingPrice: rock-solid opacity/scale (zero blink) */
 .rolling-price {
-  transition: transform 200ms var(--motion-ease), opacity 200ms var(--motion-ease);
-}
-
-.rolling-price.is-pulsing {
-  transform: scale(1.03);
-  opacity: 0.82;
+  opacity: 1;
+  transform: none;
 }
 
 .btn-gold {
@@ -1453,4 +1513,71 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   .fng-sk-note-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Global Top Announcement Strip */
+.fng-announcement-bar {
+  background: var(--color-ink);
+  color: #FAF9F5;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fng-announcement-inner {
+  min-height: 38px;
+  padding-block: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  position: relative;
+  padding-right: 32px;
+}
+
+.fng-announcement-text {
+  color: rgba(250, 249, 245, 0.86);
+}
+
+.fng-announcement-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: var(--radius-badge);
+  border: 1px solid rgba(250, 249, 245, 0.28);
+  background: rgba(250, 249, 245, 0.1);
+  color: #FFFFFF;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: background 180ms var(--motion-ease), transform 90ms ease-out;
+}
+
+.fng-announcement-code:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .fng-announcement-code:hover {
+    background: rgba(250, 249, 245, 0.2);
+  }
+}
+
+.fng-announcement-close {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: rgba(250, 249, 245, 0.72);
+  border-radius: var(--radius-control);
+}
+
+.fng-announcement-close:hover {
+  color: #FFFFFF;
 }
