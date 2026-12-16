@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { SparkleIcon as Sparkle } from '@phosphor-icons/react/dist/csr/Sparkle'
 import { useAuth } from '../../store/auth'
 import { formatRupiah } from '../../lib/scentPricing'
 import { Button, Field } from '../ui'
@@ -62,10 +61,7 @@ export default function AuthModal() {
       {authModalReason && <div className="auth-modal-reason">{authModalReason}</div>}
 
       <div className="auth-dropdown-section">
-        <span className="auth-dropdown-label">
-          <Sparkle size={12} className="inline mr-1" aria-hidden="true" />
-          1-Click Demo Account Switcher
-        </span>
+        <span className="auth-dropdown-label">Akses Cepat Akun</span>
         {demoUsers.map((user) => (
           <button
             key={user.id}

@@ -32,7 +32,7 @@ export const ROUTE_VARIANTS: Variants = {
   exit: { opacity: 0, y: -6, transition: { duration: 0.16, ease: SILK_EASE } },
 }
 
-/** Masked editorial headline reveal */
+/** Masked editorial headline reveal (releases clipPath after reveal so descenders never clip) */
 export const MASK_REVEAL: Variants = {
   initial: { opacity: 0, y: 18, clipPath: 'inset(0 0 100% 0)' },
   animate: {
@@ -40,6 +40,7 @@ export const MASK_REVEAL: Variants = {
     y: 0,
     clipPath: 'inset(0 0 0% 0)',
     transition: { duration: 0.52, ease: SILK_EASE },
+    transitionEnd: { clipPath: 'none' },
   },
 }
 

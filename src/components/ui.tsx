@@ -116,7 +116,7 @@ export function ProductImage({
         <img
           src={source}
           alt={illustrative ? `Ilustrasi botol ${product.name}` : product.name}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           onError={() => setFailedSources((previous) => [...previous, source])}
         />
