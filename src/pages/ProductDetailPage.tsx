@@ -39,6 +39,7 @@ function ProductDetail({ product }: { product: Product }) {
     product.variants.find((v) => v.available)?.id ?? '',
   )
   const [quantity, setQuantity] = useState(1)
+  const [justAdded, setJustAdded] = useState(false)
   const [feedback, setFeedback] = useState<{ text: string; success: boolean } | null>(null)
   const selected = product.variants.find((v) => v.id === selectedId)
   const canAdd = !!selected?.available
@@ -57,6 +58,10 @@ function ProductDetail({ product }: { product: Product }) {
   const add = () => {
     if (!selected || !canAdd) return
     const success = addSignatureItem(product, selected, quantity)
+    if (success) {
+      setJustAdded(true)
+      window.setTimeout(() => setJustAdded(false), 1200)
+    }
     setFeedback({
       success,
       text: success
@@ -145,7 +150,15 @@ function ProductDetail({ product }: { product: Product }) {
               />
             </div>
             <Button disabled={!canAdd} onClick={add}>
-              <ShoppingBag aria-hidden="true" size={18} /> Tambah ke Cart
+              {justAdded ? (
+                <>
+                  <Check aria-hidden="true" size={18} /> Ditambahkan
+                </>
+              ) : (
+                <>
+                  <ShoppingBag aria-hidden="true" size={18} /> Tambah ke Cart
+                </>
+              )}
             </Button>
           </div>
 

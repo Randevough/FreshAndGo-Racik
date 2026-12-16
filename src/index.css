@@ -832,12 +832,18 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 }
 
 .btn {
+  position: relative;
+  overflow: hidden;
   border-radius: var(--radius-control);
-  transition: background 220ms var(--motion-ease), color 220ms var(--motion-ease), border-color 220ms var(--motion-ease), transform 220ms var(--motion-ease);
+  transition:
+    background 180ms var(--motion-ease),
+    color 180ms var(--motion-ease),
+    border-color 180ms var(--motion-ease),
+    transform 90ms ease-out;
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.97);
 }
 
 .btn-primary {
@@ -846,12 +852,125 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   border: 1px solid var(--color-ink);
 }
 
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.16) 50%,
+    transparent 75%
+  );
+  transform: translateX(-120%);
+  transition: transform 420ms var(--motion-ease);
+  pointer-events: none;
+}
+
 @media (hover: hover) {
   .btn-primary:hover:not(:disabled) {
     background: #262823;
     border-color: #262823;
     transform: translateY(-1px);
   }
+  .btn-primary:hover:not(:disabled)::after {
+    transform: translateX(120%);
+  }
+  .btn-primary:hover:not(:disabled) .arrow-right {
+    transform: translateX(3px);
+  }
+}
+
+.btn-secondary {
+  border: 1px solid var(--color-line-strong);
+  background: transparent;
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-ink);
+    background: var(--color-surface-muted);
+  }
+}
+
+.btn-ghost {
+  color: var(--color-ink);
+  background: transparent;
+}
+
+.btn-ghost::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 8px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms var(--motion-ease);
+}
+
+@media (hover: hover) {
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--color-surface-muted);
+  }
+  .btn-ghost:hover:not(:disabled)::after {
+    transform: scaleX(1);
+  }
+}
+
+.text-link {
+  position: relative;
+  text-decoration: none;
+}
+
+.text-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms var(--motion-ease);
+}
+
+@media (hover: hover) {
+  .text-link:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Zero-Friction Guardrail: Checkout & Cart +/- stay instant */
+.quantity-control button {
+  transition: background 120ms ease, transform 60ms ease-out;
+}
+
+.quantity-control button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.checkout-page .btn,
+.checkout-page .btn-primary::after {
+  transition: background 100ms ease, border-color 100ms ease, transform 60ms ease-out;
+}
+
+.checkout-page .btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* RollingPrice subtle 200ms pulse on total change */
+.rolling-price {
+  transition: transform 200ms var(--motion-ease), opacity 200ms var(--motion-ease);
+}
+
+.rolling-price.is-pulsing {
+  transform: scale(1.03);
+  opacity: 0.82;
 }
 
 .btn-gold {
@@ -928,9 +1047,37 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   color: inherit;
 }
 
+.brand-seal-svg {
+  transition: transform 220ms var(--motion-ease);
+  transform-origin: center;
+}
+
+.brand-seal-sheen {
+  transform: translateX(-28px) skewX(-18deg);
+  transition: transform 450ms var(--motion-ease);
+}
+
 .brand-lockup-text {
   display: grid;
   line-height: 1.1;
+  transition: transform 220ms var(--motion-ease);
+}
+
+@media (hover: hover) {
+  .brand-lockup:hover .brand-seal-svg {
+    transform: scale(1.04) rotate(-4deg);
+  }
+  .brand-lockup:hover .brand-seal-sheen {
+    transform: translateX(72px) skewX(-18deg);
+  }
+  .brand-lockup:hover .brand-lockup-text {
+    transform: translateX(2px);
+  }
+}
+
+.brand-lockup:active .brand-seal-svg {
+  transform: scale(0.96);
+  transition-duration: 90ms;
 }
 
 .brand-lockup-name {

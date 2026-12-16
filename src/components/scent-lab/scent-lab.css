@@ -132,6 +132,11 @@
   background: transparent;
   z-index: 1;
   min-width: 0;
+  transition: transform 90ms ease-out;
+}
+
+.layer-tab:active {
+  transform: scale(0.97);
 }
 
 .layer-tab-bg {
@@ -423,6 +428,11 @@
   border: 1px solid transparent;
   background: transparent;
   z-index: 1;
+  transition: transform 90ms ease-out;
+}
+
+.choice-card:active {
+  transform: scale(0.97);
 }
 
 .choice-card-bg {

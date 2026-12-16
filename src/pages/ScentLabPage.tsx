@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BookmarkSimpleIcon as Bookmark } from '@phosphor-icons/react/dist/csr/BookmarkSimple'
 import { CaretDownIcon as CaretDown } from '@phosphor-icons/react/dist/csr/CaretDown'
 import { CaretUpIcon as CaretUp } from '@phosphor-icons/react/dist/csr/CaretUp'
+import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
 import { ShuffleIcon as Shuffle } from '@phosphor-icons/react/dist/csr/Shuffle'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { SparkleIcon as Sparkle } from '@phosphor-icons/react/dist/csr/Sparkle'
@@ -86,6 +87,7 @@ export default function ScentLabPage() {
   const [publishOpen, setPublishOpen] = useState(false)
   const [remixSourceId, setRemixSourceId] = useState<string | null>(null)
   const [sprayKey, setSprayKey] = useState(0)
+  const [justAdded, setJustAdded] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'danger' | 'info'; message: string } | null>(
     null,
   )
@@ -319,6 +321,8 @@ export default function ScentLabPage() {
       },
     })
     setSprayKey((k) => k + 1)
+    setJustAdded(true)
+    window.setTimeout(() => setJustAdded(false), 1200)
     setToast({
       type: 'success',
       message: `"${cleanName}" (${sizeMl} ml ${concentration}) ditambahkan ke Unified Cart.`,
@@ -800,8 +804,16 @@ export default function ScentLabPage() {
 
               <div className="lab-actions">
                 <Button type="button" onClick={handleAddToCart} disabled={hasOutOfStock}>
-                  <ShoppingBag size={17} aria-hidden="true" />
-                  {hasOutOfStock ? 'Sebagian Bibit Habis' : 'Tambah ke Keranjang'}
+                  {justAdded ? (
+                    <>
+                      <Check size={17} aria-hidden="true" /> Ditambahkan
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingBag size={17} aria-hidden="true" />
+                      {hasOutOfStock ? 'Sebagian Bibit Habis' : 'Tambah ke Keranjang'}
+                    </>
+                  )}
                 </Button>
 
                 <div className="lab-actions-secondary">
