@@ -74,7 +74,7 @@ export const PRODUCTS: Product[] = [
     occasions: ['Daily', 'Office'],
     concentration: 'EDP',
     badges: ['best'],
-    desc: 'Melati yang mekar pelan menjelang magrib. Lembut, bersih, dan tidak menusuk — aman dipakai setiap hari.',
+    desc: 'Melati yang mekar pelan menjelang magrib. Lembut, bersih, dan tidak menusuk, aman dipakai setiap hari.',
     notes: { top: 'Bergamot, Pir', middle: 'Melati, Ylang-Ylang', base: 'Musk Putih, Kayu Cedar' },
     accords: [
       { name: 'white floral', score: 100 },

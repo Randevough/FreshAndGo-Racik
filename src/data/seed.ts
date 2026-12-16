@@ -403,7 +403,7 @@ export const SEED_COMMUNITY_BLENDS: CommunityBlend[] = [
     creatorId: 'user-dimas',
     creatorHandle: '@dimas_aroma',
     description:
-      'Bersih, rapi, serasa pakai kemeja linen baru. Marine Sea Salt ketemu Powdery Iris dan White Musk—anti bikin pusing di ruang meeting.',
+      'Bersih, rapi, serasa pakai kemeja linen baru. Marine Sea Salt ketemu Powdery Iris dan White Musk, anti bikin pusing di ruang meeting.',
     occasion: 'Office',
     dominantFamily: 'Fresh',
     composition: {
@@ -495,7 +495,7 @@ export const SEED_COMMUNITY_BLENDS: CommunityBlend[] = [
     creatorId: 'user-dimas',
     creatorHandle: '@dimas_aroma',
     description:
-      'Versi lebih dewasa & smoky dari Midnight Espresso—base Vanilla diganti Roasted Tonka Bean biar manisnya lebih dalam dan misterius.',
+      'Versi lebih dewasa & smoky dari Midnight Espresso, dengan base Vanilla yang diganti Roasted Tonka Bean biar manisnya lebih dalam dan misterius.',
     occasion: 'Date Night',
     dominantFamily: 'Gourmand',
     composition: {

@@ -24,12 +24,6 @@ const LAYER_LABELS: Record<NoteLayer, string> = {
   base: 'Base Note',
 }
 
-const TIER_LABELS: Record<string, string> = {
-  essential: 'Essential',
-  artisan: 'Artisan',
-  reserve: 'Reserve',
-}
-
 export default function ScentpediaPage() {
   const { notes } = useStoreData()
   const [layer, setLayer] = useState<'all' | NoteLayer>('all')
@@ -78,7 +72,7 @@ export default function ScentpediaPage() {
             <span className="scentpedia-layer-index">01</span>
           </div>
           <strong>Kesan Pertama (Opening)</strong>
-          <p>Aroma pembuka yang langsung tercium saat semprotan pertama — biasanya segar dan ringan.</p>
+          <p>Aroma pembuka yang langsung tercium saat semprotan pertama, biasanya segar dan ringan.</p>
         </article>
         <article className="scentpedia-layer-box">
           <div className="flex items-center justify-between gap-2">
@@ -200,18 +194,22 @@ export default function ScentpediaPage() {
                       aria-hidden="true"
                     />
                     <div>
-                      <h2>{note.name}</h2>
-                      <p className="text-xs text-muted mt-0.5">{note.family}</p>
+                      <p className="editorial-eyebrow">
+                        {LAYER_LABELS[note.layer]} / {note.family}
+                      </p>
+                      <h2 className="mt-1">{note.name}</h2>
                     </div>
                   </div>
-                </div>
-
-                <div className="scentpedia-badges">
-                  <span className="scentpedia-badge">{LAYER_LABELS[note.layer]}</span>
-                  <span className="scentpedia-badge">
-                    {TIER_LABELS[note.tier]} / {formatRupiah(note.pricePerMl)}/ml
-                  </span>
-                  {!note.inStock && <span className="scentpedia-badge is-out">Stok Lab Habis</span>}
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <strong className="text-xs font-bold tabular-nums">
+                      {formatRupiah(note.pricePerMl)}/ml
+                    </strong>
+                    {!note.inStock ? (
+                      <span className="fng-tag-danger">Stok Lab Habis</span>
+                    ) : note.tier === 'reserve' ? (
+                      <span className="fng-tag-outline">Reserve</span>
+                    ) : null}
+                  </div>
                 </div>
 
                 <p className="text-sm font-medium">{note.shortVibe}</p>
@@ -229,16 +227,7 @@ export default function ScentpediaPage() {
                   </span>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {note.occasions.map((occ) => (
-                    <span
-                      key={occ}
-                      className="text-xs px-2 py-0.5 rounded-[6px] border border-line bg-surface-muted text-muted"
-                    >
-                      {occ}
-                    </span>
-                  ))}
-                </div>
+                <p className="editorial-eyebrow">{note.occasions.join(' / ')}</p>
 
                 {pairings.length > 0 && (
                   <div>

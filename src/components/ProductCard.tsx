@@ -50,7 +50,7 @@ export default function ProductCard({
           <span className="product-tag">{product.concentration}</span>
         </Link>
         <div className="catalog-card-body">
-          <p className="catalog-card-gender">
+          <p className="catalog-card-gender editorial-eyebrow">
             {product.family} / {product.gender}
           </p>
           <Link to={`/produk/${product.slug}`} className="product-card-title">
@@ -82,9 +82,8 @@ export default function ProductCard({
         <ProductImage product={product} compact />
         <span className="product-tag">{product.concentration}</span>
       </Link>
-      <div className="product-card-meta">
-        <span>{product.family}</span>
-        <span>{product.gender}</span>
+      <div className="product-card-meta editorial-eyebrow">
+        <span>{product.family} / {product.gender}</span>
       </div>
       <Link to={`/produk/${product.slug}`} className="product-card-title">
         <h3>{product.name}</h3>

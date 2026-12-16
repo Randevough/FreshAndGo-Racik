@@ -25,6 +25,7 @@
   --color-danger-soft: #FDECEC;
 
   /* Shape Tokens (Editorial Soft-Square) */
+  --radius-tag: 4px;
   --radius-badge: 6px;
   --radius-control: 8px;
   --radius-card: 12px;
@@ -751,6 +752,7 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
    Monochrome Atelier & Editorial Soft-Square Design System (DESIGN.md v2)
    ========================================================================== */
 :root {
+  --radius-tag: 4px;
   --radius-badge: 6px;
   --radius-control: 8px;
   --radius-card: 12px;
@@ -758,6 +760,75 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   --radius-hero: 16px;
   --radius-round: 999px;
   --radius-pill: var(--radius-control);
+}
+
+/* Editorial Badge Governance (DESIGN.md v3) */
+.editorial-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  line-height: 1.3;
+}
+
+.fng-tag-sharp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: var(--radius-tag);
+  background: var(--color-ink);
+  color: #FFFFFF;
+  border: 1px solid var(--color-ink);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+
+.fng-tag-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-tag);
+  background: transparent;
+  color: var(--color-muted);
+  border: 1px solid var(--color-line);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.fng-tag-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-tag);
+  background: var(--color-gold-soft);
+  color: var(--color-gold-ink);
+  border: 1px solid #E8D99B;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.fng-tag-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-tag);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border: 1px solid #F1C5C2;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .btn {
@@ -951,10 +1022,14 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
 .product-tag {
   background: var(--color-ink);
   color: #FFFFFF;
-  border-radius: var(--radius-badge);
-  padding: 4px 10px;
-  font-size: 11px;
-  letter-spacing: 0.02em;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-tag);
+  padding: 3px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
 }
 
 .arrow-motion {
@@ -1052,5 +1127,183 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   .fng-pill-rail {
     flex-wrap: wrap;
     overflow-x: visible;
+  }
+}
+
+/* ==========================================================================
+   Zero-CLS Monochrome Loading Skeletons (DESIGN.md v3)
+   ========================================================================== */
+@keyframes fng-shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.fng-skeleton-page {
+  min-height: 70vh;
+  display: grid;
+  align-content: start;
+  gap: var(--space-6);
+}
+
+.fng-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-muted) 25%,
+    var(--color-paper) 50%,
+    var(--color-surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: fng-shimmer-sweep 1.4s ease-in-out infinite;
+  border-radius: var(--radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fng-shimmer {
+    animation: none;
+    background: var(--color-surface-muted);
+  }
+}
+
+.fng-skeleton-header {
+  display: grid;
+  gap: 10px;
+}
+
+.fng-sk-title {
+  width: min(260px, 60%);
+  height: 36px;
+}
+
+.fng-sk-sub {
+  width: min(440px, 85%);
+  height: 16px;
+}
+
+.fng-sk-filter-bar {
+  width: 100%;
+  height: 56px;
+  border-radius: var(--radius-card);
+}
+
+.fng-sk-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.fng-sk-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.fng-sk-card-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-control);
+}
+
+.fng-sk-line-sm {
+  width: 42%;
+  height: 12px;
+}
+
+.fng-sk-line-md {
+  width: 68%;
+  height: 14px;
+}
+
+.fng-sk-line-lg {
+  width: 88%;
+  height: 18px;
+}
+
+.fng-sk-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(360px, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.fng-sk-panel,
+.fng-sk-stage {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+  display: grid;
+  gap: 16px;
+}
+
+.fng-sk-tabs {
+  width: 100%;
+  height: 68px;
+}
+
+.fng-sk-note-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fng-sk-note-card {
+  height: 64px;
+  border-radius: var(--radius-card);
+}
+
+.fng-sk-slider-block {
+  height: 44px;
+}
+
+.fng-sk-bottle {
+  width: 100%;
+  height: 240px;
+  border-radius: var(--radius-card);
+}
+
+.fng-sk-bar {
+  width: 100%;
+  height: 48px;
+}
+
+.fng-sk-cta {
+  width: 100%;
+  height: 46px;
+}
+
+.fng-sk-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.fng-sk-list-row {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 1023px) {
+  .fng-sk-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fng-sk-lab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .fng-sk-catalog-grid,
+  .fng-sk-note-grid {
+    grid-template-columns: 1fr;
   }
 }

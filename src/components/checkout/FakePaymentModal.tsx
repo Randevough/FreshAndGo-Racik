@@ -59,7 +59,7 @@ export default function FakePaymentModal({
       onClose={onClose}
       titleId="fake-pay-title"
       title="Pembayaran Demo (Fake Gateway)"
-      subtitle={`Total tagihan: ${formatRupiah(amount)} — Berlaku ${mins}:${secs}`}
+      subtitle={`Total tagihan: ${formatRupiah(amount)} (Berlaku ${mins}:${secs})`}
       closeLabel="Tutup modal pembayaran"
     >
       <div className="pay-method-tabs" role="tablist" aria-label="Pilih metode pembayaran">

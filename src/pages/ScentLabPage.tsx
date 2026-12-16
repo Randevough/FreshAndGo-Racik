@@ -34,10 +34,10 @@ import type {
 } from '../types'
 import '../components/scent-lab/scent-lab.css'
 
-const LAYER_META: { key: NoteLayer; label: string; hint: string }[] = [
-  { key: 'top', label: 'Top Note', hint: 'Kesan pertama (5–15 menit)' },
-  { key: 'middle', label: 'Heart / Middle', hint: 'Karakter utama (2–4 jam)' },
-  { key: 'base', label: 'Base Note', hint: 'Dry-down tahan lama (6–12+ jam)' },
+const LAYER_META: { key: NoteLayer; label: string; shortLabel: string }[] = [
+  { key: 'top', label: 'Top', shortLabel: 'TOP' },
+  { key: 'middle', label: 'Heart', shortLabel: 'HEART' },
+  { key: 'base', label: 'Base', shortLabel: 'BASE' },
 ]
 
 function pickStarterNoteId(notes: PerfumeNote[], layer: NoteLayer, preferredId: string): string {
@@ -426,16 +426,16 @@ export default function ScentLabPage() {
         <div>
           <h1>Scent Lab</h1>
           <p>
-            Racik parfum 3-layer (Top, Heart, Base) dengan auto-normalize 100%, harga bibit
-            real-time, dan label botol custom.
+            Racik parfum 3-layer dengan auto-normalize 100%, harga bibit real-time, dan label
+            botol custom.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" type="button" onClick={handleRandomize}>
-            <Shuffle size={16} aria-hidden="true" /> Randomize Balanced Blend
+            <Shuffle size={16} aria-hidden="true" /> Acak Formula
           </Button>
           <Link to="/scentpedia" className="btn btn-ghost">
-            Panduan Scentpedia
+            Scentpedia
           </Link>
         </div>
       </div>
@@ -530,13 +530,7 @@ export default function ScentLabPage() {
                       <span>{layer.label}</span>
                       <span>{composition[layer.key].pct}%</span>
                     </span>
-                    <span className="layer-tab-note">
-                      <span
-                        className="note-dot"
-                        style={{ background: selected?.colorHex ?? 'var(--color-line)' }}
-                      />
-                      <span>{selected?.name ?? '-'}</span>
-                    </span>
+                    <span className="layer-tab-note">{selected?.name ?? '-'}</span>
                   </button>
                 )
               })}
@@ -545,7 +539,6 @@ export default function ScentLabPage() {
             <div className="note-picker-grid" role="tabpanel">
               {activeLayerNotes.map((note) => {
                 const isSelected = composition[activeLayer].noteId === note.id
-                const tierInfo = PRICING_CONFIG.tiers[note.tier]
                 return (
                   <button
                     key={note.id}
@@ -555,19 +548,26 @@ export default function ScentLabPage() {
                     disabled={!note.inStock}
                     onClick={() => handleSelectNote(activeLayer, note)}
                   >
-                    <div className="note-option-head">
+                    <div className="note-option-row1">
                       <span className="note-option-title">
-                        <span className="note-dot" style={{ background: note.colorHex }} />
+                        <span
+                          className="note-swatch-reveal"
+                          style={{ background: note.colorHex }}
+                          aria-hidden="true"
+                        />
                         <span>{note.name}</span>
                       </span>
-                      <span className={`note-tier-pill ${!note.inStock ? 'is-out' : ''}`}>
-                        {note.inStock ? tierInfo.name : 'Stok Lab Habis'}
-                      </span>
+                      <strong className="note-option-price tabular-nums">
+                        {formatRupiah(note.pricePerMl)}/ml
+                      </strong>
                     </div>
-                    <p className="note-option-vibe">{note.shortVibe}</p>
-                    <div className="note-option-meta">
-                      <span>{note.family}</span>
-                      <strong>{formatRupiah(note.pricePerMl)}/ml</strong>
+                    <div className="note-option-row2">
+                      <span className="note-option-vibe">{note.shortVibe}</span>
+                      {!note.inStock ? (
+                        <span className="fng-tag-danger">Stok Habis</span>
+                      ) : note.tier === 'reserve' ? (
+                        <span className="note-option-reserve">Reserve</span>
+                      ) : null}
                     </div>
                   </button>
                 )
@@ -577,10 +577,10 @@ export default function ScentLabPage() {
 
           <div className="scent-lab-section">
             <div className="scent-lab-section-head">
-              <h2>2. Proporsi Piramida (Auto-Normalize 100%)</h2>
+              <h2>2. Proporsi Piramida</h2>
               <span>
-                Total: {composition.top.pct + composition.middle.pct + composition.base.pct}% (
-                {pricing.totalEssenceMl.toFixed(2)} ml bibit murni)
+                {composition.top.pct + composition.middle.pct + composition.base.pct}% (
+                {pricing.totalEssenceMl.toFixed(2)} ml bibit)
               </span>
             </div>
 
@@ -591,18 +591,16 @@ export default function ScentLabPage() {
                 const note =
                   layer.key === 'top' ? topNote : layer.key === 'middle' ? midNote : baseNote
                 const layerPrice = pricing.layers[layer.key]
+                const sliderFillPct = Math.round(
+                  ((slot.pct - guard.min) / Math.max(1, guard.max - guard.min)) * 100,
+                )
 
                 return (
                   <div className="slider-row" key={layer.key}>
                     <div className="slider-row-head">
                       <label htmlFor={`slider-${layer.key}`} className="slider-row-name">
-                        <span
-                          className="note-dot"
-                          style={{ background: note?.colorHex ?? 'var(--color-ink)' }}
-                        />
-                        <span>
-                          {layer.label}: {note?.name}
-                        </span>
+                        <span className="editorial-eyebrow">{layer.shortLabel}</span>
+                        <span>{note?.name}</span>
                       </label>
                       <span className="slider-row-values">
                         <strong>{slot.pct}%</strong>
@@ -617,14 +615,9 @@ export default function ScentLabPage() {
                       step={1}
                       value={slot.pct}
                       className="pyramid-range"
-                      style={{ '--slider-accent': note?.colorHex ?? 'var(--color-ink)' } as React.CSSProperties}
+                      style={{ '--slider-fill': `${sliderFillPct}%` } as React.CSSProperties}
                       onChange={(e) => handleSliderChange(layer.key, Number(e.target.value))}
                     />
-                    <div className="slider-limits">
-                      <span>Min {guard.min}%</span>
-                      <span>{layer.hint}</span>
-                      <span>Max {guard.max}%</span>
-                    </div>
                   </div>
                 )
               })}
@@ -692,14 +685,14 @@ export default function ScentLabPage() {
 
           <div className="scent-lab-section">
             <div className="scent-lab-section-head">
-              <h2>4. Label Botol Custom</h2>
-              <span>Dicetak langsung pada botolmu</span>
+              <h2>4. Label Botol</h2>
+              <span>Dicetak langsung pada botol</span>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="bottle-label-grid">
               <Field
                 id="lab-label-name"
-                label={`Nama Parfum di Label (${labelName.length}/24)`}
+                label={`Nama Racikan (${labelName.length}/24)`}
                 maxLength={24}
                 placeholder="Contoh: Senja di Kemang"
                 value={labelName}
@@ -712,7 +705,7 @@ export default function ScentLabPage() {
               />
               <Field
                 id="lab-label-subtitle"
-                label={`Subtitle / Dedikasi (${labelSubtitle.length}/36, opsional)`}
+                label={`Subjudul (${labelSubtitle.length}/36, opsional)`}
                 maxLength={36}
                 placeholder="Contoh: Crafted by Rafi"
                 value={labelSubtitle}
@@ -723,9 +716,9 @@ export default function ScentLabPage() {
         </div>
 
         <aside className="scent-lab-preview-col" aria-label="Preview botol dan estimasi harga">
-          <div className="visual-card">
+          <div className="atelier-stage-card">
             {topNote && midNote && baseNote && (
-              <div className="visual-pair">
+              <>
                 <BottlePreview
                   labelName={labelName}
                   labelSubtitle={labelSubtitle}
@@ -748,13 +741,13 @@ export default function ScentLabPage() {
                   activeLayer={activeLayer}
                   onSelectLayer={setActiveLayer}
                 />
-              </div>
+              </>
             )}
 
             <div className="price-summary-box">
               <div className="price-total-row">
                 <div>
-                  <span className="text-xs text-muted block">Total Harga Dynamic</span>
+                  <span className="editorial-eyebrow block">Estimasi Total</span>
                   <span className="text-xs text-muted tabular-nums">
                     {sizeMl} ml / {concentration} ({Math.round(pricing.oilRatio * 100)}% bibit)
                   </span>
@@ -813,7 +806,7 @@ export default function ScentLabPage() {
 
                 <div className="lab-actions-secondary">
                   <Button type="button" variant="secondary" onClick={handleSaveFormula}>
-                    <Bookmark size={16} aria-hidden="true" /> Simpan Formula
+                    <Bookmark size={16} aria-hidden="true" /> Simpan
                   </Button>
                   <Button
                     type="button"
@@ -821,7 +814,7 @@ export default function ScentLabPage() {
                     onClick={handleOpenPublish}
                     disabled={hasOutOfStock}
                   >
-                    <Sparkle size={16} aria-hidden="true" /> Publikasikan
+                    <Sparkle size={16} aria-hidden="true" /> Publish
                   </Button>
                 </div>
               </div>

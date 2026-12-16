@@ -85,7 +85,7 @@ export default function LandingPage() {
             </figure>
             <div className="hero-engagement">
               <p className="hero-rule">
-                Mulai Rp 106.500 — 18 bibit parfum pilihan (Essential, Artisan, Reserve)
+                Mulai Rp 106.500 dengan 18 bibit parfum pilihan (Essential, Artisan, Reserve)
                 <br />
                 Publish racikanmu &amp; dapatkan Creator Credit Rp 10.000 per botol terjual
               </p>
@@ -168,7 +168,7 @@ export default function LandingPage() {
           <div className="section-head">
             <div>
               <h2 id="community-highlight-title">Top Community Blends</h2>
-              <p>Racikan paling populer dari para kreator — bisa 1-Click Buy atau Remix Formula.</p>
+              <p>Racikan paling populer dari para kreator, siap 1-Click Buy atau Remix Formula.</p>
             </div>
             <Link to="/community" className="text-link">
               Jelajahi Community Vault <ArrowUpRightIcon size={18} aria-hidden="true" />
@@ -195,7 +195,7 @@ export default function LandingPage() {
                 >
                   <div className="fng-blend-meta">
                     <span>{blend.creatorHandle}</span>
-                    <span className="fng-badge">{blend.occasion}</span>
+                    <span className="editorial-eyebrow">{blend.occasion}</span>
                   </div>
                   <h3 className="text-xl">{blend.name}</h3>
                   <div className="fng-ratio-bar" aria-label="Proporsi 3 layer aroma">

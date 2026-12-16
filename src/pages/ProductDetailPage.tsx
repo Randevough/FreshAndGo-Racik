@@ -79,24 +79,15 @@ function ProductDetail({ product }: { product: Product }) {
         </figure>
         <div className="pdp-info">
           <div className="pdp-meta">
-            <span>{product.family}</span>
-            <span>{product.concentration}</span>
-            <span>{product.gender}</span>
+            <span className="editorial-eyebrow">
+              {product.family} / {product.gender}
+            </span>
+            <span className="fng-tag-sharp">{product.concentration}</span>
           </div>
           <h1>{product.name}</h1>
           <p className="pdp-description">{product.desc || 'Deskripsi aroma belum tersedia.'}</p>
 
-          <div className="flex flex-wrap gap-2 mb-5">
-            {product.occasions.map((occ) => (
-              <span
-                key={occ}
-                className="text-xs font-semibold px-2.5 py-1 rounded-[6px] border border-line text-muted"
-                style={{ background: 'var(--color-surface-muted)' }}
-              >
-                {occ}
-              </span>
-            ))}
-          </div>
+          <p className="editorial-eyebrow mb-5">{product.occasions.join(' / ')}</p>
 
           <fieldset className="pdp-variants">
             <legend>Pilih ukuran botol</legend>
@@ -160,7 +151,7 @@ function ProductDetail({ product }: { product: Product }) {
 
           {selected && canAdd && (
             <p className="pdp-total">
-              {quantity} × {formatMl(selected.sizeMl)} — Subtotal{' '}
+              {quantity} × {formatMl(selected.sizeMl)}, Subtotal{' '}
               <strong>{formatPrice(price * quantity)}</strong>
             </p>
           )}

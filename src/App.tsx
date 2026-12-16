@@ -7,6 +7,11 @@ import { CartProvider } from './store/cart'
 import SiteLayout from './components/layout/SiteLayout'
 import LandingPage from './pages/LandingPage'
 import { EmptyState } from './components/ui'
+import {
+  CatalogSkeleton,
+  LabSkeleton,
+  PageListSkeleton,
+} from './components/ui/PageSkeleton'
 
 const CatalogPage = lazy(() => import('./pages/CatalogPage'))
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'))
@@ -17,14 +22,6 @@ const CartPage = lazy(() => import('./pages/CartPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const OrdersPage = lazy(() => import('./pages/OrdersPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
-
-function PageFallback() {
-  return (
-    <section className="wrap page-section">
-      <p className="text-sm text-muted">Memuat halaman...</p>
-    </section>
-  )
-}
 
 export default function App() {
   return (
@@ -40,7 +37,7 @@ export default function App() {
                     <Route
                       path="/katalog"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<CatalogSkeleton />}>
                           <CatalogPage />
                         </Suspense>
                       }
@@ -49,7 +46,7 @@ export default function App() {
                     <Route
                       path="/produk/:slug"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<LabSkeleton />}>
                           <ProductDetailPage />
                         </Suspense>
                       }
@@ -57,7 +54,7 @@ export default function App() {
                     <Route
                       path="/scentpedia"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<CatalogSkeleton />}>
                           <ScentpediaPage />
                         </Suspense>
                       }
@@ -65,7 +62,7 @@ export default function App() {
                     <Route
                       path="/scent-lab"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<LabSkeleton />}>
                           <ScentLabPage />
                         </Suspense>
                       }
@@ -73,7 +70,7 @@ export default function App() {
                     <Route
                       path="/community"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<CatalogSkeleton />}>
                           <CommunityPage />
                         </Suspense>
                       }
@@ -81,7 +78,7 @@ export default function App() {
                     <Route
                       path="/cart"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<PageListSkeleton />}>
                           <CartPage />
                         </Suspense>
                       }
@@ -89,7 +86,7 @@ export default function App() {
                     <Route
                       path="/checkout"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<PageListSkeleton />}>
                           <CheckoutPage />
                         </Suspense>
                       }
@@ -97,7 +94,7 @@ export default function App() {
                     <Route
                       path="/orders"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<PageListSkeleton />}>
                           <OrdersPage />
                         </Suspense>
                       }
@@ -105,7 +102,7 @@ export default function App() {
                     <Route
                       path="/admin"
                       element={
-                        <Suspense fallback={<PageFallback />}>
+                        <Suspense fallback={<PageListSkeleton />}>
                           <AdminPage />
                         </Suspense>
                       }

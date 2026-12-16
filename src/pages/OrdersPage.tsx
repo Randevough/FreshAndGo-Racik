@@ -178,7 +178,7 @@ export default function OrdersPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <strong className="text-lg">{order.orderId}</strong>
-                        <span className="blend-badge">{order.status}</span>
+                        <span className="fng-tag-outline">{order.status}</span>
                       </div>
                       <p className="text-xs text-muted mt-1">
                         {new Date(order.createdAt).toLocaleString('id-ID')} / {order.paymentMethod}{' '}
@@ -293,8 +293,8 @@ export default function OrdersPage() {
                 <article key={formula.id} className="checkout-card">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="blend-badge">Custom Draft</span>
-                      <h2 className="mt-2">{formula.name}</h2>
+                      <span className="editorial-eyebrow">Custom Draft</span>
+                      <h2 className="mt-1">{formula.name}</h2>
                       <p className="text-xs text-muted">
                         {formula.sizeMl} ml / {formula.concentration}
                       </p>
@@ -318,8 +318,8 @@ export default function OrdersPage() {
               {savedCommunityBlends.map((blend) => (
                 <article key={blend.id} className="checkout-card">
                   <div>
-                    <span className="blend-badge">Community Saved</span>
-                    <h2 className="mt-2">{blend.name}</h2>
+                    <span className="editorial-eyebrow">Community Saved</span>
+                    <h2 className="mt-1">{blend.name}</h2>
                     <p className="text-xs text-muted">
                       oleh {blend.creatorHandle} / {blend.recommendedSize} ml{' '}
                       {blend.recommendedConcentration}
@@ -362,8 +362,8 @@ export default function OrdersPage() {
                 <article key={blend.id} className="checkout-card">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="blend-badge">{blend.occasion}</span>
-                      <h2 className="mt-2">{blend.name}</h2>
+                      <span className="editorial-eyebrow">{blend.occasion}</span>
+                      <h2 className="mt-1">{blend.name}</h2>
                       <p className="text-xs text-muted">
                         {blend.recommendedSize} ml / {blend.recommendedConcentration} /{' '}
                         {blend.dominantFamily}

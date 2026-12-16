@@ -59,17 +59,20 @@ export default function BlendCard({
       className="blend-card"
     >
       <div className="blend-card-top">
-        <div className="blend-card-badges">
-          <span className="blend-badge">{blend.occasion}</span>
-          <span className="blend-badge">{blend.dominantFamily}</span>
-          {blend.isRemix && blend.remixedFrom && (
-            <span className="blend-badge">
-              <RemixIcon size={12} aria-hidden="true" /> Remixed from{' '}
-              {blend.remixedFrom.creatorHandle}
-            </span>
-          )}
-          {outOfStock && <span className="blend-badge is-danger">Sebagian bibit habis</span>}
-        </div>
+        <span className="editorial-eyebrow">
+          {blend.occasion} / {blend.dominantFamily}
+        </span>
+        {(blend.isRemix && blend.remixedFrom) || outOfStock ? (
+          <div className="blend-card-badges">
+            {blend.isRemix && blend.remixedFrom && (
+              <span className="fng-tag-outline">
+                <RemixIcon size={11} aria-hidden="true" /> Remixed from{' '}
+                {blend.remixedFrom.creatorHandle}
+              </span>
+            )}
+            {outOfStock && <span className="fng-tag-danger">Sebagian bibit habis</span>}
+          </div>
+        ) : null}
       </div>
 
       <div>
@@ -154,8 +157,8 @@ export default function BlendCard({
           <span>{blend.likes}</span>
         </button>
 
-        <div className="flex items-center gap-2">
-          <span className="blend-badge is-accent">+Rp 10k Credit</span>
+        <div className="flex items-center gap-3">
+          <span>+Rp 10k Credit</span>
           <span>Dibeli {blend.purchaseCount}×</span>
         </div>
       </div>
