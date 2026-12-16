@@ -52,14 +52,20 @@ export default function SiteLayout() {
   }, [pathname])
 
   useEffect(() => {
+    if (!menu) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMenu(false)
         document.getElementById('nav-toggle')?.focus()
       }
     }
-    if (menu) document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.removeEventListener('keydown', handleEscape)
+    }
   }, [menu])
 
   useEffect(() => {
@@ -179,27 +185,74 @@ export default function SiteLayout() {
             </button>
           </div>
         </div>
-
-        <AnimatePresence>
-          {menu && (
-            <m.nav
-              id="mobile-nav"
-              className="mobile-nav"
-              aria-label="Navigasi mobile"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: SILK_EASE }}
-            >
-              {navLinks.map(([url, title]) => (
-                <NavLink key={url} to={url} end={url === '/'} onClick={() => setMenu(false)}>
-                  {title}
-                </NavLink>
-              ))}
-            </m.nav>
-          )}
-        </AnimatePresence>
       </header>
+
+      <AnimatePresence>
+        {menu && (
+          <m.div
+            className="mobile-nav-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: SILK_EASE }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setMenu(false)
+                document.getElementById('nav-toggle')?.focus()
+              }
+            }}
+          >
+            <m.aside
+              id="mobile-nav"
+              className="mobile-nav-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigasi mobile"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.26, ease: SILK_EASE }}
+            >
+              <div className="mobile-nav-head">
+                <Link
+                  to="/"
+                  aria-label="Fresh & Go Perfume, beranda"
+                  className="no-underline"
+                  onClick={() => setMenu(false)}
+                >
+                  <BrandSeal size={32} />
+                </Link>
+                <button
+                  type="button"
+                  className="fng-modal-close"
+                  aria-label="Tutup menu navigasi"
+                  onClick={() => {
+                    setMenu(false)
+                    document.getElementById('nav-toggle')?.focus()
+                  }}
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              </div>
+              <nav className="mobile-nav-links" aria-label="Menu halaman">
+                {navLinks.map(([url, title]) => (
+                  <NavLink
+                    key={url}
+                    to={url}
+                    end={url === '/'}
+                    className={({ isActive }) =>
+                      `mobile-nav-link${isActive ? ' is-active' : ''}`
+                    }
+                    onClick={() => setMenu(false)}
+                  >
+                    {title}
+                  </NavLink>
+                ))}
+              </nav>
+            </m.aside>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       <main id="main" tabIndex={-1} className="outline-none">
         <AnimatePresence mode="wait" initial={false}>
