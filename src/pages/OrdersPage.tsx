@@ -3,25 +3,34 @@ import { AnimatePresence, m } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowsClockwiseIcon as ReorderIcon } from '@phosphor-icons/react/dist/csr/ArrowsClockwise'
 import { FlaskIcon as Flask } from '@phosphor-icons/react/dist/csr/Flask'
+import { ShareNetworkIcon as ShareIcon } from '@phosphor-icons/react/dist/csr/ShareNetwork'
 import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import { formatRupiah } from '../lib/scentPricing'
 import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
 import { ORDER_STATUS_FLOW, useStoreData } from '../store/storeData'
 import { Button, EmptyState } from '../components/ui'
-import type { UnifiedCartItem } from '../types'
+import PublishBlendModal from '../components/scent-lab/PublishBlendModal'
+import type { CommunityBlend, Occasion, OrderStatus, ScentFamily, UnifiedCartItem } from '../types'
 import '../components/checkout/checkout.css'
 import '../components/scent-lab/scent-lab.css'
 import '../components/community/community.css'
 
 type ProfileTab = 'orders' | 'saved' | 'published'
 
+function getOrderStatusTone(status: OrderStatus): string {
+  if (status === 'Delivered') return 'is-success'
+  if (status === 'Shipped' || status === 'Quality Check') return 'is-info'
+  return ''
+}
+
 export default function OrdersPage() {
   const { currentUser, openAuthModal } = useAuth()
-  const { orders, communityBlends, notes } = useStoreData()
+  const { orders, communityBlends, notes, addCommunityBlend } = useStoreData()
   const { addCartItem } = useCart()
   const [tab, setTab] = useState<ProfileTab>('orders')
   const [toast, setToast] = useState<string | null>(null)
+  const [shareItem, setShareItem] = useState<UnifiedCartItem | null>(null)
 
   const myOrders = useMemo(
     () =>
@@ -73,6 +82,52 @@ export default function OrdersPage() {
     setToast(`"${item.name}" (${item.sizeMl} ml ${item.concentration}) ditambahkan lagi ke Cart.`)
   }
 
+  const handleConfirmShareToCommunity = ({
+    description,
+    occasion,
+  }: {
+    description: string
+    occasion: Occasion
+  }) => {
+    if (!currentUser || !shareItem?.composition) return
+    const comp = shareItem.composition
+    const topNote = notes.find((n) => n.id === comp.top.noteId)
+    const midNote = notes.find((n) => n.id === comp.middle.noteId)
+    const baseNote = notes.find((n) => n.id === comp.base.noteId)
+    const ranked: Array<{ pct: number; family: ScentFamily }> = [
+      { pct: comp.middle.pct, family: midNote?.family ?? 'Fresh' },
+      { pct: comp.base.pct, family: baseNote?.family ?? 'Woody' },
+      { pct: comp.top.pct, family: topNote?.family ?? 'Citrus' },
+    ].sort((a, b) => b.pct - a.pct)
+
+    const newBlend: CommunityBlend = {
+      id: `blend-${Date.now()}`,
+      name: shareItem.name.slice(0, 24),
+      creatorId: currentUser.id,
+      creatorHandle: currentUser.handle,
+      description,
+      occasion,
+      dominantFamily: ranked[0].family,
+      composition: {
+        top: { noteId: comp.top.noteId, pct: comp.top.pct },
+        middle: { noteId: comp.middle.noteId, pct: comp.middle.pct },
+        base: { noteId: comp.base.noteId, pct: comp.base.pct },
+      },
+      recommendedSize: shareItem.sizeMl,
+      recommendedConcentration: shareItem.concentration,
+      likes: 0,
+      likedBy: [],
+      purchaseCount: 0,
+      isRemix: false,
+      remixedFrom: null,
+      createdAt: new Date().toISOString(),
+    }
+
+    addCommunityBlend(newBlend)
+    setShareItem(null)
+    setToast(`"${newBlend.name}" berhasil dibagikan ke Community Vault.`)
+  }
+
   const totalSavedCount = savedCustomFormulas.length + savedCommunityBlends.length
 
   return (
@@ -107,8 +162,11 @@ export default function OrdersPage() {
           >
             <span>{toast}</span>
             <div className="flex items-center gap-3">
-              <Link to="/cart" className="text-link">
-                Lihat Cart
+              <Link
+                to={toast.includes('Community Vault') ? '/community?tab=newest' : '/cart'}
+                className="text-link"
+              >
+                {toast.includes('Community Vault') ? 'Lihat Community' : 'Lihat Cart'}
               </Link>
               <button
                 type="button"
@@ -178,7 +236,10 @@ export default function OrdersPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <strong className="text-lg">{order.orderId}</strong>
-                        <span className="fng-tag-outline">{order.status}</span>
+                        <span className={`fng-status-badge ${getOrderStatusTone(order.status)}`}>
+                          <span className="fng-status-dot" aria-hidden="true" />
+                          {order.status}
+                        </span>
                       </div>
                       <p className="text-xs text-muted mt-1">
                         {new Date(order.createdAt).toLocaleString('id-ID')} / {order.paymentMethod}{' '}
@@ -233,10 +294,38 @@ export default function OrdersPage() {
                             )}
                           </div>
                           {item.composition && (
-                            <span className="text-xs text-muted">
-                              {item.composition.top.pct}% {item.composition.top.name},{' '}
-                              {item.composition.middle.pct}% {item.composition.middle.name},{' '}
-                              {item.composition.base.pct}% {item.composition.base.name}
+                            <span className="inline-flex items-center gap-2 text-xs text-muted flex-wrap">
+                              <span className="fng-olfactive-dots" aria-hidden="true">
+                                <span
+                                  className="fng-olfactive-dot"
+                                  style={{
+                                    backgroundColor:
+                                      notes.find((n) => n.id === item.composition?.top.noteId)
+                                        ?.colorHex ?? '#B8B5AA',
+                                  }}
+                                />
+                                <span
+                                  className="fng-olfactive-dot"
+                                  style={{
+                                    backgroundColor:
+                                      notes.find((n) => n.id === item.composition?.middle.noteId)
+                                        ?.colorHex ?? '#B8B5AA',
+                                  }}
+                                />
+                                <span
+                                  className="fng-olfactive-dot"
+                                  style={{
+                                    backgroundColor:
+                                      notes.find((n) => n.id === item.composition?.base.noteId)
+                                        ?.colorHex ?? '#B8B5AA',
+                                  }}
+                                />
+                              </span>
+                              <span>
+                                {item.composition.top.pct}% {item.composition.top.name},{' '}
+                                {item.composition.middle.pct}% {item.composition.middle.name},{' '}
+                                {item.composition.base.pct}% {item.composition.base.name}
+                              </span>
                             </span>
                           )}
                           <span className="text-xs font-semibold">
@@ -244,14 +333,30 @@ export default function OrdersPage() {
                           </span>
                         </div>
 
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          style={{ minHeight: 38, padding: '6px 12px' }}
-                          onClick={() => handleReorderItem(item)}
-                        >
-                          <ReorderIcon size={14} aria-hidden="true" /> Reorder Formula
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            style={{ minHeight: 38, padding: '6px 12px' }}
+                            onClick={() => handleReorderItem(item)}
+                          >
+                            <ReorderIcon size={14} aria-hidden="true" /> Reorder Formula
+                          </Button>
+                          {item.type === 'custom' && item.composition && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              style={{
+                                minHeight: 38,
+                                padding: '6px 12px',
+                                border: '1px solid var(--color-line)',
+                              }}
+                              onClick={() => setShareItem(item)}
+                            >
+                              <ShareIcon size={14} aria-hidden="true" /> Bagikan ke Community
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -388,6 +493,29 @@ export default function OrdersPage() {
             </div>
           )}
         </div>
+      )}
+      {shareItem?.composition && (
+        <PublishBlendModal
+          open={Boolean(shareItem)}
+          onClose={() => setShareItem(null)}
+          labelName={shareItem.name}
+          composition={{
+            top: { noteId: shareItem.composition.top.noteId, pct: shareItem.composition.top.pct },
+            middle: {
+              noteId: shareItem.composition.middle.noteId,
+              pct: shareItem.composition.middle.pct,
+            },
+            base: {
+              noteId: shareItem.composition.base.noteId,
+              pct: shareItem.composition.base.pct,
+            },
+          }}
+          sizeMl={shareItem.sizeMl}
+          concentration={shareItem.concentration}
+          notes={notes}
+          remixSource={null}
+          onConfirm={handleConfirmShareToCommunity}
+        />
       )}
     </section>
   )

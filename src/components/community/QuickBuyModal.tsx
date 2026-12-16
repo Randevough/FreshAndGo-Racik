@@ -70,11 +70,27 @@ export default function QuickBuyModal({
       {blend && pricing && (
         <>
           <div
-            className="p-3 rounded-xl text-xs text-muted tabular-nums"
+            className="p-3 rounded-xl text-xs text-muted tabular-nums flex items-center gap-2.5"
             style={{ background: 'var(--color-paper)', border: '1px solid var(--color-line)' }}
           >
-            {blend.composition.top.pct}% {topNote?.name}, {blend.composition.middle.pct}%{' '}
-            {midNote?.name}, {blend.composition.base.pct}% {baseNote?.name}
+            <span className="fng-olfactive-dots" aria-hidden="true">
+              <span
+                className="fng-olfactive-dot"
+                style={{ backgroundColor: topNote?.colorHex ?? '#B8B5AA' }}
+              />
+              <span
+                className="fng-olfactive-dot"
+                style={{ backgroundColor: midNote?.colorHex ?? '#B8B5AA' }}
+              />
+              <span
+                className="fng-olfactive-dot"
+                style={{ backgroundColor: baseNote?.colorHex ?? '#B8B5AA' }}
+              />
+            </span>
+            <span>
+              {blend.composition.top.pct}% {topNote?.name}, {blend.composition.middle.pct}%{' '}
+              {midNote?.name}, {blend.composition.base.pct}% {baseNote?.name}
+            </span>
           </div>
 
           <div className="field">

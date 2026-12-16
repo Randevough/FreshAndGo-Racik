@@ -4,13 +4,21 @@ import { Link } from 'react-router-dom'
 import { SILK_EASE } from '../lib/motion'
 import type { Product } from '../types'
 import { formatMl, formatPrice, getStartingVariant, getVariantPrice, isPromoActive } from '../lib/pricing'
+import { formatConcentrationTag } from '../lib/scentPricing'
 import { useNow } from '../lib/useNow'
 import { ProductImage } from './ui'
+
+function getSignatureDots(colors: string[]): string[] {
+  const safe = colors.filter(Boolean)
+  if (safe.length >= 3) return safe.slice(0, 3)
+  if (safe.length === 2) return [safe[0], safe[1], '#DCDAD0']
+  if (safe.length === 1) return [safe[0], '#B8B5AA', '#DCDAD0']
+  return ['#111210', '#B8B5AA', '#DCDAD0']
+}
 
 export default function ProductCard({
   product,
   catalog = false,
-  index = 0,
 }: {
   product: Product
   catalog?: boolean
@@ -18,6 +26,8 @@ export default function ProductCard({
 }) {
   const now = useNow()
   const variant = getStartingVariant(product, now)
+  const concTag = formatConcentrationTag(product.concentration)
+  const dots = getSignatureDots(product.colors)
   const price = variant ? (
     <div className="product-card-price tabular-nums">
       <span>Mulai {formatPrice(getVariantPrice(variant, now))}</span>
@@ -32,11 +42,9 @@ export default function ProductCard({
     return (
       <m.article
         layout="position"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={false}
         transition={{
-          duration: 0.22,
-          delay: Math.min(index, 5) * 0.035,
+          duration: 0.2,
           ease: SILK_EASE,
         }}
         className="product-card"
@@ -47,12 +55,25 @@ export default function ProductCard({
           className="product-card-visual"
         >
           <ProductImage product={product} compact />
-          <span className="product-tag">{product.concentration}</span>
+          <span className="product-tag">{concTag}</span>
         </Link>
         <div className="catalog-card-body">
-          <p className="catalog-card-gender editorial-eyebrow">
-            {product.family} / {product.gender}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <span className="fng-olfactive-sig">
+              <span className="fng-olfactive-dots" aria-hidden="true">
+                {dots.map((hex, i) => (
+                  <span
+                    key={`${product.id}-dot-${i}`}
+                    className="fng-olfactive-dot"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </span>
+              <span className="catalog-card-gender editorial-eyebrow">
+                {product.family} / {product.gender}
+              </span>
+            </span>
+          </div>
           <Link to={`/produk/${product.slug}`} className="product-card-title">
             <h3>{product.name}</h3>
             <ArrowUpRight className="arrow-motion arrow-up-right" aria-hidden="true" size={18} />
@@ -80,10 +101,23 @@ export default function ProductCard({
         className="product-card-visual"
       >
         <ProductImage product={product} compact />
-        <span className="product-tag">{product.concentration}</span>
+        <span className="product-tag">{concTag}</span>
       </Link>
-      <div className="product-card-meta editorial-eyebrow">
-        <span>{product.family} / {product.gender}</span>
+      <div className="product-card-meta">
+        <span className="fng-olfactive-sig">
+          <span className="fng-olfactive-dots" aria-hidden="true">
+            {dots.map((hex, i) => (
+              <span
+                key={`${product.id}-home-dot-${i}`}
+                className="fng-olfactive-dot"
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </span>
+          <span className="editorial-eyebrow">
+            {product.family} / {product.gender}
+          </span>
+        </span>
       </div>
       <Link to={`/produk/${product.slug}`} className="product-card-title">
         <h3>{product.name}</h3>

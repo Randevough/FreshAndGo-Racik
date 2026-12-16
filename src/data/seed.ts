@@ -1028,19 +1028,25 @@ export const SHIPPING_OPTIONS: ShippingOption[] = [
   {
     id: 'jne-reg',
     courier: 'JNE Reguler',
-    eta: '2–4 hari kerja',
+    eta: '2-4 hari kerja',
     cost: 15000,
+  },
+  {
+    id: 'jnt-exp',
+    courier: 'J&T Express',
+    eta: '2-3 hari kerja',
+    cost: 18000,
   },
   {
     id: 'sicepat-exp',
     courier: 'SiCepat Express',
-    eta: '1–2 hari kerja',
+    eta: '1-2 hari kerja',
     cost: 25000,
   },
   {
     id: 'gosend-inst',
     courier: 'GoSend Instant (Jabodetabek)',
-    eta: 'Estimasi 2–4 jam',
+    eta: '2-4 jam',
     cost: 35000,
   },
 ]

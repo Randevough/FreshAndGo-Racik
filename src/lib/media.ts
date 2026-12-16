@@ -5,7 +5,6 @@ import col1653085Img from '../assets/images/collections/1653085.jpg'
 import col30990129Img from '../assets/images/collections/30990129.jpg'
 import col33711974Img from '../assets/images/collections/33711974.jpg'
 import col7814722Img from '../assets/images/collections/7814722.jpg'
-import col9202849Img from '../assets/images/collections/9202849.jpg'
 import { assetUrl } from './assets'
 import type { Product } from '../types'
 
@@ -17,10 +16,10 @@ const SIGNATURE_PHOTO_MAP: Record<string, string> = {
   'kopi-karamel': col7814722Img,
   'laut-pagi': perfumeCloseupImg,
   'amber-rindu': col33711974Img,
-  'peach-ceria': col9202849Img,
+  'peach-ceria': col33711974Img,
   'cendana-malam': col1653085Img,
   'vanila-sutra': perfumeStudioImg,
-  'jeruk-bali': col9202849Img,
+  'jeruk-bali': perfumeCloseupImg,
   'mawar-embun': col33711974Img,
   'kayu-hujan': col1653085Img,
   'musk-awan': perfumeCloseupImg,

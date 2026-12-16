@@ -24,6 +24,7 @@ export const STORAGE_KEYS = {
   cart: `${STORAGE_PREFIX}cart`,
   orders: `${STORAGE_PREFIX}orders`,
   promoCodes: `${STORAGE_PREFIX}promoCodes`,
+  pendingPromo: `${STORAGE_PREFIX}pendingPromo`,
 } as const
 
 export type StorageKeyName = keyof typeof STORAGE_KEYS

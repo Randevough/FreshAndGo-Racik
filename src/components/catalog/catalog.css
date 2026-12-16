@@ -263,7 +263,7 @@
   aspect-ratio: 4 / 3;
   padding: 0;
   gap: 8px;
-  background: var(--color-surface-muted);
+  background: #EFECE6;
   color: var(--color-muted);
 }
 
@@ -271,7 +271,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 62%;
+  object-position: 50% 55%;
 }
 
 .catalog-card-body {
@@ -419,12 +419,25 @@
   }
   .catalog-toolbar-actions {
     width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  .catalog-filter-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    gap: 6px;
+  }
+  .catalog-sort {
+    width: 100%;
+    min-width: 0;
     justify-content: space-between;
   }
-  .catalog-filter-btn,
-  .catalog-sort {
+  .catalog-sort select {
+    min-width: 0;
     flex: 1;
-    justify-content: center;
+    text-overflow: ellipsis;
   }
   .catalog-page .product-card-title {
     font-size: 16px;

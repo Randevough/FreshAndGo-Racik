@@ -5,7 +5,7 @@ import { ArrowsClockwiseIcon as RemixIcon } from '@phosphor-icons/react/dist/csr
 import { HeartIcon as Heart } from '@phosphor-icons/react/dist/csr/Heart'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { SILK_EASE, SPRING_TACTILE_POP } from '../../lib/motion'
-import { calculateCustomPrice, formatRupiah } from '../../lib/scentPricing'
+import { calculateCustomPrice, formatConcentrationTag, formatRupiah } from '../../lib/scentPricing'
 import { Button } from '../ui'
 import type { CommunityBlend, PerfumeNote } from '../../types'
 
@@ -22,7 +22,6 @@ export default function BlendCard({
   blend,
   notes,
   liked,
-  index = 0,
   onToggleLike,
   onQuickBuy,
 }: BlendCardProps) {
@@ -49,30 +48,45 @@ export default function BlendCard({
   return (
     <m.article
       layout="position"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={false}
       transition={{
-        duration: 0.22,
-        delay: Math.min(index, 5) * 0.035,
+        duration: 0.2,
         ease: SILK_EASE,
       }}
       className="blend-card"
     >
       <div className="blend-card-top">
-        <span className="editorial-eyebrow">
-          {blend.occasion} / {blend.dominantFamily}
+        <span className="fng-olfactive-sig">
+          <span className="fng-olfactive-dots" aria-hidden="true">
+            <span
+              className="fng-olfactive-dot"
+              style={{ backgroundColor: topNote?.colorHex ?? '#B8B5AA' }}
+            />
+            <span
+              className="fng-olfactive-dot"
+              style={{ backgroundColor: midNote?.colorHex ?? '#B8B5AA' }}
+            />
+            <span
+              className="fng-olfactive-dot"
+              style={{ backgroundColor: baseNote?.colorHex ?? '#B8B5AA' }}
+            />
+          </span>
+          <span className="editorial-eyebrow">
+            {blend.occasion} / {blend.dominantFamily}
+          </span>
         </span>
-        {(blend.isRemix && blend.remixedFrom) || outOfStock ? (
-          <div className="blend-card-badges">
-            {blend.isRemix && blend.remixedFrom && (
-              <span className="fng-tag-outline">
-                <RemixIcon size={11} aria-hidden="true" /> Remixed from{' '}
-                {blend.remixedFrom.creatorHandle}
-              </span>
-            )}
-            {outOfStock && <span className="fng-tag-danger">Sebagian bibit habis</span>}
-          </div>
-        ) : null}
+        <div className="blend-card-badges">
+          <span className="fng-conc-tag">
+            {formatConcentrationTag(blend.recommendedConcentration)}
+          </span>
+          {blend.isRemix && blend.remixedFrom && (
+            <span className="fng-tag-outline">
+              <RemixIcon size={11} aria-hidden="true" /> Remixed from{' '}
+              {blend.remixedFrom.creatorHandle}
+            </span>
+          )}
+          {outOfStock && <span className="fng-tag-danger">Sebagian bibit habis</span>}
+        </div>
       </div>
 
       <div>
