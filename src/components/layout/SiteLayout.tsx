@@ -14,6 +14,7 @@ import { ROUTE_VARIANTS, SILK_EASE, SPRING_SILK_PILL, SPRING_TACTILE_POP } from 
 import BrandSeal from '../BrandSeal'
 import AuthModal from '../auth/AuthModal'
 import DemoAccountSwitcher from '../auth/DemoAccountSwitcher'
+import MiniCartDrawer from '../cart/MiniCartDrawer'
 
 const BASE_LINKS: Array<[string, string]> = [
   ['/', 'Home'],
@@ -249,6 +250,7 @@ export default function SiteLayout() {
       </footer>
 
       <AuthModal />
+      <MiniCartDrawer />
     </>
   )
 }

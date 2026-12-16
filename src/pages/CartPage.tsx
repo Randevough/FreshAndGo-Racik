@@ -7,6 +7,7 @@ import { useCart } from '../store/cart'
 import { useAuth } from '../store/auth'
 import { formatMl } from '../lib/pricing'
 import { formatRupiah } from '../lib/scentPricing'
+import FreeShippingBar from '../components/cart/FreeShippingBar'
 import '../components/cart/cart.css'
 
 const TYPE_LABELS = {
@@ -16,7 +17,15 @@ const TYPE_LABELS = {
 } as const
 
 export default function CartPage() {
-  const { items, subtotal, storageError, updateQuantity, removeItem } = useCart()
+  const {
+    items,
+    subtotal,
+    storageError,
+    appliedPromoCode,
+    clearPromoCode,
+    updateQuantity,
+    removeItem,
+  } = useCart()
   const { currentUser, openAuthModal } = useAuth()
   const navigate = useNavigate()
 
@@ -64,7 +73,9 @@ export default function CartPage() {
           </div>
         </EmptyState>
       ) : (
-        <div className="cart-layout">
+        <>
+          <FreeShippingBar subtotal={subtotal} />
+          <div className="cart-layout">
           <div className="cart-list">
             {items.map((item) => (
               <article className="cart-row" key={item.cartItemId}>
@@ -80,9 +91,7 @@ export default function CartPage() {
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-[6px] border border-line bg-surface-muted text-muted">
-                      {TYPE_LABELS[item.type]}
-                    </span>
+                    <span className="fng-editorial-pill">{TYPE_LABELS[item.type]}</span>
                     {item.creatorHandle && (
                       <span className="text-xs text-muted">by {item.creatorHandle}</span>
                     )}
@@ -137,16 +146,33 @@ export default function CartPage() {
                 <dt>Subtotal</dt>
                 <dd>{formatRupiah(subtotal)}</dd>
               </div>
+              {appliedPromoCode && (
+                <div>
+                  <dt>Promo Terpasang</dt>
+                  <dd className="inline-flex items-center gap-2">
+                    <span className="fng-tag-sharp">{appliedPromoCode}</span>
+                    <button
+                      type="button"
+                      className="text-xs text-muted underline"
+                      onClick={clearPromoCode}
+                    >
+                      Hapus
+                    </button>
+                  </dd>
+                </div>
+              )}
             </dl>
             <p className="cart-fineprint mb-4">
-              Kode promo (<code>FRESH15</code>, <code>LABDAY25</code>, <code>ONGKIRFREE</code>)
-              &amp; Creator Credit bisa dipakai di halaman Checkout.
+              {appliedPromoCode
+                ? `Kode ${appliedPromoCode} otomatis diterapkan di halaman Checkout.`
+                : 'Kode promo (FRESH15, BUNDLE2, ONGKIRFREE) & Creator Credit bisa dipakai di halaman Checkout.'}
             </p>
             <Button onClick={handleCheckout} className="w-full">
               Lanjut ke Checkout <ArrowRight size={17} aria-hidden="true" />
             </Button>
           </aside>
         </div>
+        </>
       )}
     </section>
   )

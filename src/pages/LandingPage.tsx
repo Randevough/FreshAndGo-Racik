@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { ArrowUpRightIcon } from '@phosphor-icons/react/dist/csr/ArrowUpRight'
 import { BookOpenTextIcon } from '@phosphor-icons/react/dist/csr/BookOpenText'
@@ -9,10 +9,18 @@ import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy'
 import { FlaskIcon } from '@phosphor-icons/react/dist/csr/Flask'
 import { HeartIcon } from '@phosphor-icons/react/dist/csr/Heart'
 import { ShoppingBagIcon } from '@phosphor-icons/react/dist/csr/ShoppingBag'
+import { XIcon } from '@phosphor-icons/react/dist/csr/X'
+import { useCart } from '../store/cart'
 import { useStoreData } from '../store/storeData'
 import { HERO_ATELIER_IMG } from '../lib/media'
 import { MASK_REVEAL, SILK_EASE } from '../lib/motion'
-import { calculateCustomPrice, formatRupiah, getNoteById } from '../lib/scentPricing'
+import {
+  calculateCustomPrice,
+  formatConcentrationTag,
+  formatLayerLabel,
+  formatRupiah,
+  getNoteById,
+} from '../lib/scentPricing'
 import ProductCard from '../components/ProductCard'
 import '../components/landing-fng.css'
 
@@ -66,9 +74,13 @@ const ATELIER_PRIVILEGES = [
     id: 'first-order',
     tier: 'PRIVILEGE 01',
     tag: 'Pembelian Pertama',
-    title: 'Diskon 15% Racikan Pertama',
-    benefit: 'Potongan 15% hingga Rp 50.000 untuk transaksi pertamamu di Atelier.',
-    requirement: 'Khusus pembelian pertama, min. transaksi Rp 150.000 (maks. Rp 50.000).',
+    figure: '15%',
+    figureSub: 'Potongan langsung',
+    title: 'Diskon Racikan Pertama',
+    benefit: 'Hemat hingga Rp 50.000 untuk transaksi pertamamu di Atelier.',
+    requirement: 'Min. belanja Rp 150.000 (maks. Rp 50.000)',
+    minSubtotal: 150000,
+    minBottles: 1,
     code: 'FRESH15',
     primary: true,
   },
@@ -76,19 +88,27 @@ const ATELIER_PRIVILEGES = [
     id: 'bundle-duo',
     tier: 'PRIVILEGE 02',
     tag: 'Paket Bundle',
-    title: 'Hemat Rp 35.000 Paket Duo',
-    benefit: 'Potongan langsung Rp 35.000 untuk paduan dua aroma Signature atau Custom.',
-    requirement: 'Berlaku untuk pembelian min. 2 botol atau min. transaksi Rp 250.000.',
+    figure: 'Rp 35rb',
+    figureSub: 'Potongan duo',
+    title: 'Hemat Paket Duo',
+    benefit: 'Padukan dua aroma Signature atau Custom dalam satu pesanan.',
+    requirement: 'Min. 2 botol atau belanja Rp 250.000',
+    minSubtotal: 250000,
+    minBottles: 2,
     code: 'BUNDLE2',
     primary: false,
   },
   {
     id: 'free-shipping',
     tier: 'PRIVILEGE 03',
-    tag: 'Gratis Ongkir Atelier',
-    title: 'Bebas Ongkir Seluruh Indonesia',
-    benefit: 'Subsidi pengiriman hingga Rp 25.000 dengan kemasan pelindung khusus.',
-    requirement: 'Pengiriman reguler seluruh Indonesia, min. transaksi Rp 300.000.',
+    tag: 'Gratis Ongkir',
+    figure: 'Gratis',
+    figureSub: 'Ongkir seluruh RI',
+    title: 'Bebas Ongkir Atelier',
+    benefit: 'Subsidi kirim hingga Rp 25.000 dengan kemasan pelindung khusus.',
+    requirement: 'Min. belanja Rp 300.000 pengiriman reguler',
+    minSubtotal: 300000,
+    minBottles: 1,
     code: 'ONGKIRFREE',
     primary: false,
   },
@@ -96,9 +116,13 @@ const ATELIER_PRIVILEGES = [
 
 export default function LandingPage() {
   const { products, communityBlends, notes } = useStoreData()
+  const { count, subtotal, appliedPromoCode, applyPromoCode } = useCart()
+  const navigate = useNavigate()
   const [heroImgFailed, setHeroImgFailed] = useState(false)
-  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({})
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const [privilegeToast, setPrivilegeToast] = useState<{ code: string; message: string } | null>(
+    null,
+  )
 
   const topBlends = [...communityBlends]
     .sort((a, b) => b.purchaseCount * 2 + b.likes - (a.purchaseCount * 2 + a.likes))
@@ -110,8 +134,12 @@ export default function LandingPage() {
     .map((id) => getNoteById(notes, id))
     .filter((n): n is NonNullable<typeof n> => Boolean(n))
 
-  const togglePrivilege = (id: string) => {
-    setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }))
+  const handleActivatePrivilege = (code: string) => {
+    applyPromoCode(code)
+    setPrivilegeToast({
+      code,
+      message: `${code} aktif, otomatis terpotong saat checkout`,
+    })
   }
 
   const handleCopyPrivilegeCode = (code: string) => {
@@ -137,7 +165,7 @@ export default function LandingPage() {
                 initial="initial"
                 animate="animate"
               >
-                Racik Wangimu, Siap Melangkah.
+                Racik Wangimu, Siap Melangkah
               </m.h1>
               <p className="fng-hero-sub">
                 Ciptakan parfum 3-layer custom di Scent Lab, atau pilih koleksi Signature
@@ -236,7 +264,7 @@ export default function LandingPage() {
       </div>
 
       {/* 3. Pilih Aroma Sesuai Momen */}
-      <section className="section fng-occasion-band" aria-labelledby="occasion-title">
+      <section className="section fng-occasion-band fng-surface-linen" aria-labelledby="occasion-title">
         <div className="wrap">
           <div className="section-head">
             <div>
@@ -291,7 +319,7 @@ export default function LandingPage() {
       </section>
 
       {/* 4. Signature Collection */}
-      <section className="section fng-steps-band" aria-labelledby="signature-preview-title">
+      <section className="section fng-surface-ivory" aria-labelledby="signature-preview-title">
         <div className="wrap">
           <div className="section-head">
             <div>
@@ -316,7 +344,7 @@ export default function LandingPage() {
       </section>
 
       {/* 5. Kenali 30 Bibit di Scentpedia */}
-      <section className="section" aria-labelledby="scentpedia-feature-title">
+      <section className="section fng-surface-linen" aria-labelledby="scentpedia-feature-title">
         <div className="wrap">
           <div className="section-head">
             <div>
@@ -348,7 +376,7 @@ export default function LandingPage() {
                     />
                     <strong className="text-base truncate">{note.name}</strong>
                   </span>
-                  <span className="editorial-eyebrow shrink-0">{note.layer} note</span>
+                  <span className="editorial-eyebrow shrink-0">{formatLayerLabel(note.layer)}</span>
                 </div>
                 {note.origin && (
                   <span className="fng-scent-origin">{note.origin}</span>
@@ -374,7 +402,7 @@ export default function LandingPage() {
       </section>
 
       {/* 6. Top Community Blends */}
-      <section className="section fng-steps-band" aria-labelledby="community-highlight-title">
+      <section className="section fng-surface-ivory" aria-labelledby="community-highlight-title">
         <div className="wrap">
           <div className="section-head">
             <div>
@@ -410,8 +438,26 @@ export default function LandingPage() {
                   transition={{ duration: 0.28, delay: idx * 0.055, ease: SILK_EASE }}
                 >
                   <div className="fng-blend-meta">
-                    <span>{blend.creatorHandle}</span>
-                    <span className="editorial-eyebrow">{blend.occasion}</span>
+                    <span className="fng-olfactive-sig">
+                      <span className="fng-olfactive-dots" aria-hidden="true">
+                        <span
+                          className="fng-olfactive-dot"
+                          style={{ backgroundColor: topNote?.colorHex ?? '#B8B5AA' }}
+                        />
+                        <span
+                          className="fng-olfactive-dot"
+                          style={{ backgroundColor: midNote?.colorHex ?? '#B8B5AA' }}
+                        />
+                        <span
+                          className="fng-olfactive-dot"
+                          style={{ backgroundColor: baseNote?.colorHex ?? '#B8B5AA' }}
+                        />
+                      </span>
+                      <span>{blend.creatorHandle}</span>
+                    </span>
+                    <span className="fng-conc-tag">
+                      {formatConcentrationTag(blend.recommendedConcentration)}
+                    </span>
                   </div>
                   <h3 className="text-xl">{blend.name}</h3>
                   <div className="fng-ratio-bar" aria-label="Proporsi 3 layer aroma">
@@ -481,29 +527,82 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 7. Penawaran Atelier (Progressive-Reveal Privileges) */}
+      {/* 7. Penawaran Atelier (Option A: Direct-Apply Privilege on Dark Closing Band) */}
       <section className="section fng-privileges-band" aria-labelledby="privileges-title">
         <div className="wrap">
           <div className="section-head">
             <div>
-              <span className="editorial-eyebrow block mb-1.5">ATELIER PRIVILEGES</span>
+              <span className="editorial-eyebrow fng-privileges-eyebrow block mb-1.5">
+                ATELIER PRIVILEGES
+              </span>
               <h2 id="privileges-title">Penawaran Atelier</h2>
               <p>
-                Hak istimewa terkurasi untuk klien baru, koleksi duo, hingga pengiriman penuh
-                perlindungan. Buka detail untuk melihat syarat dan kode privilege.
+                Aktifkan hak istimewa langsung ke Cart dalam 1 klik. Potongan otomatis diterapkan
+                saat kamu menuju Checkout.
               </p>
             </div>
           </div>
 
+          <AnimatePresence>
+            {privilegeToast && (
+              <m.div
+                className="fng-privilege-toast"
+                role="status"
+                aria-live="polite"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: SILK_EASE }}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <CheckIcon size={16} weight="bold" aria-hidden="true" />
+                  <span>{privilegeToast.message}</span>
+                </span>
+                <div className="fng-privilege-toast-actions">
+                  <button
+                    type="button"
+                    className="fng-privilege-toast-link"
+                    onClick={() => navigate(count > 0 ? '/cart' : '/katalog')}
+                  >
+                    {count > 0 ? 'Buka Cart' : 'Mulai Belanja'}
+                    <ArrowRightIcon size={13} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="fng-privilege-toast-close"
+                    aria-label="Tutup notifikasi promo"
+                    onClick={() => setPrivilegeToast(null)}
+                  >
+                    <XIcon size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
+
           <div className="fng-privileges-grid">
             {ATELIER_PRIVILEGES.map((item, idx) => {
-              const isOpen = Boolean(revealedIds[item.id])
+              const isActive = appliedPromoCode === item.code
               const isCopied = copiedCode === item.code
+              const meetsCart =
+                count > 0 &&
+                (item.code === 'BUNDLE2'
+                  ? count >= item.minBottles || subtotal >= item.minSubtotal
+                  : subtotal >= item.minSubtotal)
+              const remaining = Math.max(0, item.minSubtotal - subtotal)
+
+              const statusLine = meetsCart
+                ? 'Cart memenuhi syarat'
+                : count > 0
+                  ? `Tambah ${formatRupiah(remaining)} lagi untuk aktif`
+                  : item.requirement
 
               return (
                 <m.article
                   key={item.id}
-                  className={`fng-privilege-card ${item.primary ? 'is-primary' : ''}`}
+                  className={`fng-privilege-card ${item.primary ? 'is-primary' : ''} ${
+                    isActive ? 'is-applied' : ''
+                  }`}
                   {...revealProps}
                   transition={{ duration: 0.28, delay: idx * 0.055, ease: SILK_EASE }}
                 >
@@ -512,59 +611,61 @@ export default function LandingPage() {
                     <span className="fng-privilege-tag">{item.tag}</span>
                   </div>
 
-                  <h3>{item.title}</h3>
-                  <p className="fng-privilege-benefit">{item.benefit}</p>
-                  <p className="fng-privilege-req">{item.requirement}</p>
+                  <div className="fng-privilege-figure-wrap">
+                    <strong className="fng-privilege-figure tabular-nums">{item.figure}</strong>
+                    <span className="fng-privilege-figure-sub">{item.figureSub}</span>
+                  </div>
+
+                  <div className="fng-privilege-copy">
+                    <h3>{item.title}</h3>
+                    <p className="fng-privilege-benefit">{item.benefit}</p>
+                  </div>
+
+                  <p className={`fng-privilege-status ${meetsCart ? 'is-ready' : ''}`}>
+                    {statusLine}
+                  </p>
 
                   <div className="fng-privilege-footer">
                     <button
                       type="button"
-                      className={`fng-privilege-toggle ${isOpen ? 'is-open' : ''}`}
-                      aria-expanded={isOpen}
-                      onClick={() => togglePrivilege(item.id)}
+                      className={`fng-privilege-cta ${isActive ? 'is-active' : ''}`}
+                      onClick={() => handleActivatePrivilege(item.code)}
                     >
-                      <span>{isOpen ? 'Tutup Detail' : 'Lihat Kode & Syarat'}</span>
-                      <ArrowRightIcon
-                        className="arrow-motion arrow-right"
-                        size={14}
-                        aria-hidden="true"
-                      />
+                      {isActive ? (
+                        <>
+                          <CheckIcon size={15} weight="bold" aria-hidden="true" />
+                          <span>Aktif di Cart ({item.code})</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Aktifkan &amp; Belanja</span>
+                          <ArrowRightIcon
+                            className="arrow-motion arrow-right"
+                            size={15}
+                            aria-hidden="true"
+                          />
+                        </>
+                      )}
                     </button>
 
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <m.div
-                          key={`${item.id}-reveal`}
-                          className="fng-privilege-reveal-wrap"
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.24, ease: SILK_EASE }}
-                        >
-                          <div className="fng-privilege-reveal">
-                            <span className="fng-privilege-code">{item.code}</span>
-                            <button
-                              type="button"
-                              className="fng-privilege-copy"
-                              onClick={() => handleCopyPrivilegeCode(item.code)}
-                              aria-label={`Salin kode ${item.code}`}
-                            >
-                              {isCopied ? (
-                                <>
-                                  <CheckIcon size={13} weight="bold" aria-hidden="true" />
-                                  <span>Tersalin</span>
-                                </>
-                              ) : (
-                                <>
-                                  <CopyIcon size={13} aria-hidden="true" />
-                                  <span>Salin Kode</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </m.div>
+                    <button
+                      type="button"
+                      className="fng-privilege-copy-link"
+                      onClick={() => handleCopyPrivilegeCode(item.code)}
+                      aria-label={`Salin kode ${item.code}`}
+                    >
+                      {isCopied ? (
+                        <>
+                          <CheckIcon size={13} weight="bold" aria-hidden="true" />
+                          <span>Kode {item.code} tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <CopyIcon size={13} aria-hidden="true" />
+                          <span>Salin kode ({item.code})</span>
+                        </>
                       )}
-                    </AnimatePresence>
+                    </button>
                   </div>
                 </m.article>
               )

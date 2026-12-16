@@ -22,11 +22,18 @@ interface CartContextValue {
   count: number
   subtotal: number
   storageError: boolean
+  appliedPromoCode: string
+  drawerOpen: boolean
+  lastAddedItem: UnifiedCartItem | null
   addSignatureItem: (product: Product, variant: ProductVariant, quantity?: number) => boolean
   addCartItem: (item: Omit<UnifiedCartItem, 'cartItemId'>) => void
   updateQuantity: (cartItemId: string, quantity: number) => void
   removeItem: (cartItemId: string) => void
   clearCart: () => void
+  applyPromoCode: (code: string) => void
+  clearPromoCode: () => void
+  openDrawer: () => void
+  closeDrawer: () => void
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -42,6 +49,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const raw = readStorage<UnifiedCartItem[]>(STORAGE_KEYS.cart, [])
     return Array.isArray(raw) ? raw.filter((item) => item && item.cartItemId && item.quantity > 0) : []
   })
+  const [appliedPromoCode, setAppliedPromoCode] = useState<string>(() => {
+    const raw = readStorage<string>(STORAGE_KEYS.pendingPromo, '')
+    return typeof raw === 'string' ? raw.trim().toUpperCase() : ''
+  })
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [lastAddedItem, setLastAddedItem] = useState<UnifiedCartItem | null>(null)
   const [storageError, setStorageError] = useState(false)
 
   useEffect(() => {
@@ -50,7 +63,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items])
 
   useEffect(() => {
-    const onReset = () => setItems([])
+    writeStorage(STORAGE_KEYS.pendingPromo, appliedPromoCode)
+  }, [appliedPromoCode])
+
+  useEffect(() => {
+    const onReset = () => {
+      setItems([])
+      setAppliedPromoCode('')
+      setDrawerOpen(false)
+      setLastAddedItem(null)
+    }
     window.addEventListener('fng:demo-reset', onReset)
     return () => window.removeEventListener('fng:demo-reset', onReset)
   }, [])
@@ -59,6 +81,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (product: Product, variant: ProductVariant, quantity = 1) => {
       if (!product.published || !variant.available || !validQuantity(quantity)) return false
       const unitPrice = getVariantPrice(variant)
+      const nextItem: UnifiedCartItem = {
+        cartItemId: `sig-${product.id}-${variant.id}`,
+        type: 'signature',
+        name: product.name,
+        sizeMl: variant.sizeMl,
+        concentration: product.concentration,
+        unitPrice,
+        quantity,
+        productId: product.id,
+        variantId: variant.id,
+        slug: product.slug,
+        image: product.image,
+        colors: product.colors,
+      }
       setItems((prev) => {
         const existing = prev.find(
           (i) =>
@@ -73,30 +109,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
               : i,
           )
         }
-        return [
-          ...prev,
-          {
-            cartItemId: `sig-${product.id}-${variant.id}`,
-            type: 'signature',
-            name: product.name,
-            sizeMl: variant.sizeMl,
-            concentration: product.concentration,
-            unitPrice,
-            quantity,
-            productId: product.id,
-            variantId: variant.id,
-            slug: product.slug,
-            image: product.image,
-            colors: product.colors,
-          },
-        ]
+        return [...prev, nextItem]
       })
+      setLastAddedItem(nextItem)
+      setDrawerOpen(true)
       return true
     },
     [],
   )
 
   const addCartItem = useCallback((item: Omit<UnifiedCartItem, 'cartItemId'>) => {
+    const fallbackId = `${item.type}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    const added: UnifiedCartItem = { ...item, cartItemId: fallbackId }
     setItems((prev) => {
       // Merge identical community items (same blendId, sizeMl, concentration)
       if (item.type === 'community' && item.blendId) {
@@ -115,9 +139,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           )
         }
       }
-      const id = `${item.type}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
-      return [...prev, { ...item, cartItemId: id }]
+      return [...prev, added]
     })
+    setLastAddedItem(added)
+    setDrawerOpen(true)
   }, [])
 
   const updateQuantity = useCallback((cartItemId: string, quantity: number) => {
@@ -133,7 +158,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => {
     setItems([])
+    setAppliedPromoCode('')
   }, [])
+
+  const applyPromoCode = useCallback((code: string) => {
+    setAppliedPromoCode(code.trim().toUpperCase())
+  }, [])
+
+  const clearPromoCode = useCallback(() => {
+    setAppliedPromoCode('')
+  }, [])
+
+  const openDrawer = useCallback(() => setDrawerOpen(true), [])
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
   const count = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items])
   const subtotal = useMemo(() => calculateSubtotal(items), [items])
@@ -144,22 +181,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count,
       subtotal,
       storageError,
+      appliedPromoCode,
+      drawerOpen,
+      lastAddedItem,
       addSignatureItem,
       addCartItem,
       updateQuantity,
       removeItem,
       clearCart,
+      applyPromoCode,
+      clearPromoCode,
+      openDrawer,
+      closeDrawer,
     }),
     [
       items,
       count,
       subtotal,
       storageError,
+      appliedPromoCode,
+      drawerOpen,
+      lastAddedItem,
       addSignatureItem,
       addCartItem,
       updateQuantity,
       removeItem,
       clearCart,
+      applyPromoCode,
+      clearPromoCode,
+      openDrawer,
+      closeDrawer,
     ],
   )
 
