@@ -183,6 +183,99 @@
   border: 1px solid rgba(17, 18, 16, 0.16);
 }
 
+/* Compact Search + Family Filter + Bounded Scroll Tray for 10+ Notes/Layer */
+.note-picker-toolbar {
+  display: grid;
+  gap: 8px;
+}
+
+.note-picker-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.note-picker-search > svg {
+  position: absolute;
+  left: 11px;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.note-picker-search input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px 6px 32px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  font-size: var(--type-caption);
+  color: var(--color-ink);
+}
+
+.note-picker-search input:focus-visible {
+  outline: 2px solid var(--color-accent-focus);
+  outline-offset: 1px;
+}
+
+.note-picker-families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.note-family-pill {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-muted);
+  transition: background 180ms var(--motion-ease), border-color 180ms var(--motion-ease), color 180ms var(--motion-ease), transform 90ms ease-out;
+}
+
+.note-family-pill:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .note-family-pill:not([aria-pressed='true']):hover {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+}
+
+.note-family-pill[aria-pressed='true'] {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #FFFFFF;
+}
+
+.note-picker-tray-wrap {
+  position: relative;
+}
+
+.note-picker-tray-wrap::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 8px;
+  bottom: 0;
+  height: 24px;
+  background: linear-gradient(to bottom, transparent, var(--color-surface));
+  pointer-events: none;
+}
+
+.note-picker-tray {
+  max-height: 296px;
+  overflow-y: auto;
+  padding: 2px 6px 20px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
 /* 2-Line Compact Note Cards (Zero Badge Soup, 6px Swatch on Selected/Hover Only) */
 .note-picker-grid {
   display: grid;
@@ -537,7 +630,7 @@
   z-index: 1;
 }
 
-/* Sleek 3-Bar Tinted-Glass PyramidVisualizer */
+/* Minimalist Editorial PyramidVisualizer (Unified White Panel) */
 .pyramid-stage {
   display: grid;
   gap: 10px;
@@ -558,78 +651,69 @@
 
 .pyramid-bars {
   display: grid;
-  gap: 8px;
+  gap: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 .pyramid-bar-row {
   position: relative;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   text-align: left;
-  padding: 10px 12px 10px 14px;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--bar-color, var(--color-line)) 32%, var(--color-line));
-  background: color-mix(in srgb, var(--bar-color, var(--color-paper)) 10%, var(--color-surface));
-  overflow: hidden;
+  padding: 12px 14px;
+  border: 0;
+  background: var(--color-surface);
   transition:
-    border-color 220ms var(--motion-ease),
-    background 220ms var(--motion-ease);
+    background 200ms var(--motion-ease),
+    box-shadow 200ms var(--motion-ease);
 }
 
-.pyramid-bar-row::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--bar-color, var(--color-ink));
+.pyramid-bar-row + .pyramid-bar-row {
+  border-top: 1px solid var(--color-line);
+}
+
+@media (hover: hover) {
+  .pyramid-bar-row:not(.is-active):hover {
+    background: var(--color-paper);
+  }
 }
 
 .pyramid-bar-row.is-active {
-  border-color: var(--color-ink);
-  background: color-mix(in srgb, var(--bar-color, var(--color-paper)) 16%, var(--color-surface));
+  background: #F5F3EE;
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+  z-index: 1;
 }
 
-.pyramid-bar-active-indicator {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--radius-round);
-  background: var(--color-ink);
-}
-
-.pyramid-bar-track {
-  position: relative;
-  height: 6px;
-  width: 100%;
-  border-radius: var(--radius-tag);
-  background: rgba(17, 18, 16, 0.06);
-  overflow: hidden;
-}
-
-.pyramid-bar-fill {
-  height: 100%;
-  border-radius: var(--radius-tag);
-  background: color-mix(in srgb, var(--bar-color, var(--color-ink)) 72%, var(--color-surface));
-  border-right: 1px solid color-mix(in srgb, var(--bar-color, var(--color-ink)) 85%, var(--color-ink));
+.pyramid-bar-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  z-index: 2;
 }
 
 .pyramid-bar-meta {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
 .pyramid-bar-left {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.pyramid-note-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-round);
+  flex-shrink: 0;
+  border: 1px solid rgba(17, 18, 16, 0.16);
 }
 
 .pyramid-bar-layer {
@@ -639,7 +723,7 @@
   letter-spacing: 0.06em;
   color: var(--color-muted);
   flex-shrink: 0;
-  width: 40px;
+  width: 38px;
 }
 
 .pyramid-bar-note {
@@ -648,6 +732,8 @@
   color: var(--color-ink);
   line-height: 1.25;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pyramid-bar-right {
@@ -667,6 +753,21 @@
 .pyramid-bar-right span {
   font-size: 11px;
   color: var(--color-muted);
+}
+
+.pyramid-bar-track {
+  position: relative;
+  height: 4px;
+  width: 100%;
+  border-radius: var(--radius-round);
+  background: #ECEAE4;
+  overflow: hidden;
+}
+
+.pyramid-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-round);
+  background: #111210;
 }
 
 /* Pricing & Actions Footer */
@@ -702,6 +803,27 @@
   font-size: var(--type-caption);
   font-weight: var(--weight-strong);
   color: var(--color-ink);
+  transition: border-color 180ms var(--motion-ease), background 180ms var(--motion-ease);
+}
+
+@media (hover: hover) {
+  .price-breakdown-toggle:hover {
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-muted);
+  }
+}
+
+.price-breakdown-caret {
+  flex-shrink: 0;
+  transition: transform 240ms var(--motion-ease);
+}
+
+.price-breakdown-caret.is-open {
+  transform: rotate(180deg);
+}
+
+.price-breakdown-motion {
+  overflow: hidden;
 }
 
 .price-breakdown-list {
@@ -709,6 +831,7 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: var(--radius-control);
+  border: 1px solid var(--color-line);
   background: var(--color-paper);
   font-size: var(--type-caption);
   font-variant-numeric: tabular-nums;

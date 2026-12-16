@@ -1,6 +1,5 @@
-import type { CSSProperties } from 'react'
 import { m } from 'framer-motion'
-import { SPRING_LUXURY_MORPH, SPRING_SILK_PILL } from '../../lib/motion'
+import { SPRING_LUXURY_MORPH } from '../../lib/motion'
 import type { NoteLayer, PerfumeNote } from '../../types'
 
 interface PyramidTierData {
@@ -25,9 +24,9 @@ export default function PyramidVisualizer({
   onSelectLayer,
 }: PyramidVisualizerProps) {
   const tiers: { key: NoteLayer; label: string; data: PyramidTierData }[] = [
-    { key: 'top', label: 'Top', data: top },
-    { key: 'middle', label: 'Heart', data: middle },
-    { key: 'base', label: 'Base', data: base },
+    { key: 'top', label: 'TOP', data: top },
+    { key: 'middle', label: 'HEART', data: middle },
+    { key: 'base', label: 'BASE', data: base },
   ]
 
   return (
@@ -44,38 +43,22 @@ export default function PyramidVisualizer({
       <div className="pyramid-bars">
         {tiers.map(({ key, label, data }) => {
           const isActive = activeLayer === key
-          const barStyle = {
-            '--bar-color': data.note.colorHex,
-          } as CSSProperties
 
           return (
             <button
               key={key}
               type="button"
               className={`pyramid-bar-row ${isActive ? 'is-active' : ''}`}
-              style={barStyle}
               aria-pressed={isActive}
               onClick={() => onSelectLayer?.(key)}
             >
-              {isActive && (
-                <m.span
-                  layoutId="fng-pyramid-active-bar"
-                  className="pyramid-bar-active-indicator"
-                  transition={SPRING_SILK_PILL}
-                />
-              )}
-
-              <div className="pyramid-bar-track" aria-hidden="true">
-                <m.div
-                  className="pyramid-bar-fill"
-                  initial={false}
-                  animate={{ width: `${Math.max(12, Math.min(100, data.pct))}%` }}
-                  transition={SPRING_LUXURY_MORPH}
-                />
-              </div>
-
               <div className="pyramid-bar-meta">
                 <span className="pyramid-bar-left">
+                  <span
+                    className="pyramid-note-dot"
+                    style={{ backgroundColor: data.note.colorHex }}
+                    aria-hidden="true"
+                  />
                   <span className="pyramid-bar-layer">{label}</span>
                   <strong className="pyramid-bar-note">{data.note.name}</strong>
                 </span>
@@ -83,6 +66,15 @@ export default function PyramidVisualizer({
                   <strong>{data.pct}%</strong>
                   <span>{data.ml.toFixed(1)} ml</span>
                 </span>
+              </div>
+
+              <div className="pyramid-bar-track" aria-hidden="true">
+                <m.div
+                  className="pyramid-bar-fill"
+                  initial={false}
+                  animate={{ width: `${Math.max(10, Math.min(100, data.pct))}%` }}
+                  transition={SPRING_LUXURY_MORPH}
+                />
               </div>
             </button>
           )

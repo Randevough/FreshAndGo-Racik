@@ -3,8 +3,8 @@ import { AnimatePresence, m } from 'framer-motion'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BookmarkSimpleIcon as Bookmark } from '@phosphor-icons/react/dist/csr/BookmarkSimple'
 import { CaretDownIcon as CaretDown } from '@phosphor-icons/react/dist/csr/CaretDown'
-import { CaretUpIcon as CaretUp } from '@phosphor-icons/react/dist/csr/CaretUp'
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
+import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
 import { ShuffleIcon as Shuffle } from '@phosphor-icons/react/dist/csr/Shuffle'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { SparkleIcon as Sparkle } from '@phosphor-icons/react/dist/csr/Sparkle'
@@ -65,6 +65,51 @@ function resolveDominantFamily(
   return ranked[0].family
 }
 
+const LAB_PRESETS: Record<
+  string,
+  {
+    name: string
+    subtitle: string
+    sizeMl: BottleSizeMl
+    concentration: ConcentrationCode
+    composition: BlendComposition
+  }
+> = {
+  'fresh-office': {
+    name: 'Fresh Office 9-to-5',
+    subtitle: 'Crisp Citrus & Tea',
+    sizeMl: 50,
+    concentration: 'EDP',
+    composition: {
+      top: { noteId: 'note-bergamot', pct: 30 },
+      middle: { noteId: 'note-green-tea', pct: 40 },
+      base: { noteId: 'note-cedarwood', pct: 30 },
+    },
+  },
+  'coffee-date': {
+    name: 'Warm Coffee Date',
+    subtitle: 'Spiced Espresso & Vanilla',
+    sizeMl: 50,
+    concentration: 'Extrait',
+    composition: {
+      top: { noteId: 'note-cardamom', pct: 25 },
+      middle: { noteId: 'note-espresso', pct: 40 },
+      base: { noteId: 'note-vanilla', pct: 35 },
+    },
+  },
+  'clean-rain': {
+    name: 'Clean Rain Morning',
+    subtitle: 'Airy Citrus & Vetiver',
+    sizeMl: 50,
+    concentration: 'EDP',
+    composition: {
+      top: { noteId: 'note-yuzu', pct: 30 },
+      middle: { noteId: 'note-iris', pct: 40 },
+      base: { noteId: 'note-vetiver', pct: 30 },
+    },
+  },
+}
+
 export default function ScentLabPage() {
   const { notes, communityBlends, addCommunityBlend } = useStoreData()
   const { currentUser, openAuthModal, saveCustomFormula } = useAuth()
@@ -73,6 +118,8 @@ export default function ScentLabPage() {
   const navigate = useNavigate()
 
   const [activeLayer, setActiveLayer] = useState<NoteLayer>('top')
+  const [noteQuery, setNoteQuery] = useState('')
+  const [noteFamily, setNoteFamily] = useState<'all' | ScentFamily>('all')
   const [composition, setComposition] = useState<BlendComposition>(() => ({
     top: { noteId: pickStarterNoteId(notes, 'top', 'note-bergamot'), pct: 30 },
     middle: { noteId: pickStarterNoteId(notes, 'middle', 'note-green-tea'), pct: 40 },
@@ -101,6 +148,7 @@ export default function ScentLabPage() {
   const addNoteParam = searchParams.get('addNote')
   const remixParam = searchParams.get('remix')
   const savedParam = searchParams.get('saved')
+  const presetParam = searchParams.get('preset')
 
   useEffect(() => {
     if (addNoteParam) {
@@ -146,6 +194,25 @@ export default function ScentLabPage() {
       return
     }
 
+    if (presetParam && LAB_PRESETS[presetParam]) {
+      const preset = LAB_PRESETS[presetParam]
+      setComposition({
+        top: { ...preset.composition.top },
+        middle: { ...preset.composition.middle },
+        base: { ...preset.composition.base },
+      })
+      setSizeMl(preset.sizeMl)
+      setConcentration(preset.concentration)
+      setLabelName(preset.name.slice(0, 24))
+      setLabelSubtitle(preset.subtitle.slice(0, 36))
+      setRemixSourceId(null)
+      setToast({
+        type: 'success',
+        message: `Preset "${preset.name}" dimuat. Silakan ubah note atau rasio sesuai seleramu.`,
+      })
+      return
+    }
+
     if (savedParam && currentUser?.savedFormulas?.length) {
       const found = currentUser.savedFormulas.find((f) => f.id === savedParam)
       if (found) {
@@ -165,7 +232,7 @@ export default function ScentLabPage() {
         })
       }
     }
-  }, [addNoteParam, remixParam, savedParam, notes, communityBlends, currentUser])
+  }, [addNoteParam, remixParam, savedParam, presetParam, notes, communityBlends, currentUser])
 
   const notesByLayer = useMemo(() => {
     return {
@@ -423,6 +490,19 @@ export default function ScentLabPage() {
   }
 
   const activeLayerNotes = notesByLayer[activeLayer]
+  const activeLayerFamilies = useMemo(
+    () => Array.from(new Set(activeLayerNotes.map((n) => n.family))),
+    [activeLayerNotes],
+  )
+  const filteredLayerNotes = useMemo(() => {
+    const q = noteQuery.trim().toLocaleLowerCase('id')
+    return activeLayerNotes.filter((note) => {
+      if (noteFamily !== 'all' && note.family !== noteFamily) return false
+      if (!q) return true
+      const hay = `${note.name} ${note.shortVibe} ${note.family} ${note.smellsLike ?? ''}`
+      return hay.toLocaleLowerCase('id').includes(q)
+    })
+  }, [activeLayerNotes, noteFamily, noteQuery])
 
   return (
     <section className="wrap page-section scent-lab-page">
@@ -521,7 +601,11 @@ export default function ScentLabPage() {
                     role="tab"
                     aria-selected={isSelected}
                     className="layer-tab"
-                    onClick={() => setActiveLayer(layer.key)}
+                    onClick={() => {
+                      setActiveLayer(layer.key)
+                      setNoteFamily('all')
+                      setNoteQuery('')
+                    }}
                   >
                     {isSelected && (
                       <m.span
@@ -540,42 +624,86 @@ export default function ScentLabPage() {
               })}
             </div>
 
-            <div className="note-picker-grid" role="tabpanel">
-              {activeLayerNotes.map((note) => {
-                const isSelected = composition[activeLayer].noteId === note.id
-                return (
+            <div className="note-picker-toolbar">
+              <div className="note-picker-search">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Cari bibit pada layer aktif"
+                  placeholder={`Cari ${activeLayerNotes.length} bibit ${activeLayer === 'top' ? 'Top' : activeLayer === 'middle' ? 'Heart' : 'Base'}...`}
+                  value={noteQuery}
+                  onChange={(e) => setNoteQuery(e.target.value)}
+                />
+              </div>
+              <div className="note-picker-families" role="group" aria-label="Filter family bibit">
+                <button
+                  type="button"
+                  className="note-family-pill"
+                  aria-pressed={noteFamily === 'all'}
+                  onClick={() => setNoteFamily('all')}
+                >
+                  Semua ({activeLayerNotes.length})
+                </button>
+                {activeLayerFamilies.map((fam) => (
                   <button
-                    key={note.id}
+                    key={fam}
                     type="button"
-                    className={`note-option ${!note.inStock ? 'is-out' : ''}`}
-                    aria-pressed={isSelected}
-                    disabled={!note.inStock}
-                    onClick={() => handleSelectNote(activeLayer, note)}
+                    className="note-family-pill"
+                    aria-pressed={noteFamily === fam}
+                    onClick={() => setNoteFamily(noteFamily === fam ? 'all' : fam)}
                   >
-                    <div className="note-option-row1">
-                      <span className="note-option-title">
-                        <span
-                          className="note-swatch-reveal"
-                          style={{ background: note.colorHex }}
-                          aria-hidden="true"
-                        />
-                        <span>{note.name}</span>
-                      </span>
-                      <strong className="note-option-price tabular-nums">
-                        {formatRupiah(note.pricePerMl)}/ml
-                      </strong>
-                    </div>
-                    <div className="note-option-row2">
-                      <span className="note-option-vibe">{note.shortVibe}</span>
-                      {!note.inStock ? (
-                        <span className="fng-tag-danger">Stok Habis</span>
-                      ) : note.tier === 'reserve' ? (
-                        <span className="note-option-reserve">Reserve</span>
-                      ) : null}
-                    </div>
+                    {fam}
                   </button>
-                )
-              })}
+                ))}
+              </div>
+            </div>
+
+            <div className="note-picker-tray-wrap">
+              <div className="note-picker-tray" role="tabpanel">
+                {filteredLayerNotes.length > 0 ? (
+                  <div className="note-picker-grid">
+                    {filteredLayerNotes.map((note) => {
+                      const isSelected = composition[activeLayer].noteId === note.id
+                      return (
+                        <button
+                          key={note.id}
+                          type="button"
+                          className={`note-option ${!note.inStock ? 'is-out' : ''}`}
+                          aria-pressed={isSelected}
+                          disabled={!note.inStock}
+                          onClick={() => handleSelectNote(activeLayer, note)}
+                        >
+                          <div className="note-option-row1">
+                            <span className="note-option-title">
+                              <span
+                                className="note-swatch-reveal"
+                                style={{ background: note.colorHex }}
+                                aria-hidden="true"
+                              />
+                              <span>{note.name}</span>
+                            </span>
+                            <strong className="note-option-price tabular-nums">
+                              {formatRupiah(note.pricePerMl)}/ml
+                            </strong>
+                          </div>
+                          <div className="note-option-row2">
+                            <span className="note-option-vibe">{note.shortVibe}</span>
+                            {!note.inStock ? (
+                              <span className="fng-tag-danger">Stok Habis</span>
+                            ) : note.tier === 'reserve' ? (
+                              <span className="note-option-reserve">Reserve</span>
+                            ) : null}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted py-6 text-center">
+                    Tidak ada bibit yang cocok. Coba kata kunci lain atau pilih Semua.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
@@ -768,39 +896,51 @@ export default function ScentLabPage() {
                 onClick={() => setShowBreakdown((v) => !v)}
               >
                 <span>Rincian Harga</span>
-                {showBreakdown ? (
-                  <CaretUp size={15} aria-hidden="true" />
-                ) : (
-                  <CaretDown size={15} aria-hidden="true" />
-                )}
+                <CaretDown
+                  size={15}
+                  aria-hidden="true"
+                  className={`price-breakdown-caret ${showBreakdown ? 'is-open' : ''}`}
+                />
               </button>
 
-              {showBreakdown && (
-                <div className="price-breakdown-list">
-                  <div className="price-breakdown-row">
-                    <span>Base Package (Botol + Pelarut + Label)</span>
-                    <strong>{formatRupiah(pricing.basePackagePrice)}</strong>
-                  </div>
-                  {(['top', 'middle', 'base'] as NoteLayer[]).map((layerKey) => {
-                    const row = pricing.layers[layerKey]
-                    return (
-                      <div className="price-breakdown-row" key={layerKey}>
-                        <span>
-                          {row.noteName} ({row.ml.toFixed(2)} ml × {formatRupiah(row.pricePerMl)}/ml)
-                        </span>
-                        <strong>{formatRupiah(row.cost)}</strong>
-                      </div>
-                    )
-                  })}
-                  <div
-                    className="price-breakdown-row"
-                    style={{ paddingTop: 6, borderTop: '1px solid var(--color-line)' }}
+              <AnimatePresence initial={false}>
+                {showBreakdown && (
+                  <m.div
+                    key="price-breakdown"
+                    className="price-breakdown-motion"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.24, ease: SILK_EASE }}
                   >
-                    <span>Dibulatkan ke Rp 500 terdekat</span>
-                    <strong>{formatRupiah(pricing.finalPrice)}</strong>
-                  </div>
-                </div>
-              )}
+                    <div className="price-breakdown-list">
+                      <div className="price-breakdown-row">
+                        <span>Base Package (Botol + Pelarut + Label)</span>
+                        <strong>{formatRupiah(pricing.basePackagePrice)}</strong>
+                      </div>
+                      {(['top', 'middle', 'base'] as NoteLayer[]).map((layerKey) => {
+                        const row = pricing.layers[layerKey]
+                        return (
+                          <div className="price-breakdown-row" key={layerKey}>
+                            <span>
+                              {row.noteName} ({row.ml.toFixed(2)} ml × {formatRupiah(row.pricePerMl)}
+                              /ml)
+                            </span>
+                            <strong>{formatRupiah(row.cost)}</strong>
+                          </div>
+                        )
+                      })}
+                      <div
+                        className="price-breakdown-row"
+                        style={{ paddingTop: 6, borderTop: '1px solid var(--color-line)' }}
+                      >
+                        <span>Dibulatkan ke Rp 500 terdekat</span>
+                        <strong>{formatRupiah(pricing.finalPrice)}</strong>
+                      </div>
+                    </div>
+                  </m.div>
+                )}
+              </AnimatePresence>
 
               <div className="lab-actions">
                 <Button type="button" onClick={handleAddToCart} disabled={hasOutOfStock}>
