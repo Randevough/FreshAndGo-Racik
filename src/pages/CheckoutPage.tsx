@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CheckCircleIcon as CheckCircle } from '@phosphor-icons/react/dist/csr/CheckCircle'
+import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react/dist/csr/ArrowLeft'
 import { TagIcon as Tag } from '@phosphor-icons/react/dist/csr/Tag'
 import { PRICING_CONFIG, SHIPPING_OPTIONS } from '../data/seed'
 import { calculateCheckoutTotals, calculateCreatorRewards } from '../lib/checkout'
@@ -9,14 +9,15 @@ import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/storeData'
 import { Button, EmptyState, Field } from '../components/ui'
+import { CourierBrandLogo } from '../components/ui/BrandLogos'
 import FakePaymentModal from '../components/checkout/FakePaymentModal'
 import type { Order, PaymentMethod } from '../types'
 import '../components/checkout/checkout.css'
 import '../components/community/community.css'
 
 export default function CheckoutPage() {
-  const { items, clearCart } = useCart()
-  const { currentUser, users, openAuthModal, adjustUserCredit } = useAuth()
+  const { items, clearCart, appliedPromoCode: cartPromoCode, applyPromoCode } = useCart()
+  const { currentUser, openAuthModal, adjustUserCredit } = useAuth()
   const { promoCodes, addOrder, incrementBlendPurchases } = useStoreData()
   const navigate = useNavigate()
 
@@ -26,16 +27,12 @@ export default function CheckoutPage() {
   const [city, setCity] = useState('Jakarta Selatan')
   const [shippingId, setShippingId] = useState(SHIPPING_OPTIONS[0].id)
 
-  const [promoInput, setPromoInput] = useState('')
-  const [appliedPromoCode, setAppliedPromoCode] = useState('')
+  const [promoInput, setPromoInput] = useState(cartPromoCode)
+  const [appliedPromoCode, setAppliedPromoCode] = useState(cartPromoCode)
   const [showPromoList, setShowPromoList] = useState(false)
   const [useCreatorCredit, setUseCreatorCredit] = useState(false)
   const [payModalOpen, setPayModalOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const [completedInfo, setCompletedInfo] = useState<{
-    orderId: string
-    rewardedHandles: string[]
-  } | null>(null)
 
   const selectedShipping =
     SHIPPING_OPTIONS.find((s) => s.id === shippingId) ?? SHIPPING_OPTIONS[0]
@@ -74,39 +71,6 @@ export default function CheckoutPage() {
     )
   }
 
-  if (completedInfo) {
-    return (
-      <section className="wrap page-section">
-        <EmptyState title="Pembayaran Berhasil!">
-          <div className="grid gap-3 justify-items-center mb-6">
-            <CheckCircle size={44} weight="fill" style={{ color: 'var(--color-success)' }} />
-            <p className="text-muted">
-              Pesanan <strong>{completedInfo.orderId}</strong> sudah diterima dan masuk antrean Lab
-              Fresh &amp; Go Perfume.
-            </p>
-            {completedInfo.rewardedHandles.length > 0 && (
-              <p
-                className="text-sm px-3 py-2 rounded-lg"
-                style={{ background: 'var(--color-accent-soft)' }}
-              >
-                Creator Reward +Rp 10.000/botol otomatis dikirim ke{' '}
-                <strong>{completedInfo.rewardedHandles.join(', ')}</strong>!
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Button type="button" onClick={() => navigate('/orders')}>
-              Lacak Pesanan (/orders)
-            </Button>
-            <Link to="/community" className="btn btn-secondary">
-              Kembali ke Community Vault
-            </Link>
-          </div>
-        </EmptyState>
-      </section>
-    )
-  }
-
   if (!items.length) {
     return (
       <section className="wrap page-section">
@@ -131,6 +95,7 @@ export default function CheckoutPage() {
     const code = (codeToApply ?? promoInput).trim().toUpperCase()
     setPromoInput(code)
     setAppliedPromoCode(code)
+    applyPromoCode(code)
   }
 
   const handleOpenPayment = () => {
@@ -177,11 +142,8 @@ export default function CheckoutPage() {
     }
 
     const rewards = calculateCreatorRewards(items, currentUser.id)
-    const rewardedHandles: string[] = []
     for (const [creatorId, rewardAmount] of Object.entries(rewards)) {
       adjustUserCredit(creatorId, rewardAmount)
-      const creator = users.find((u) => u.id === creatorId)
-      if (creator) rewardedHandles.push(creator.handle)
     }
 
     const purchaseCounts: Record<string, number> = {}
@@ -196,7 +158,7 @@ export default function CheckoutPage() {
 
     clearCart()
     setPayModalOpen(false)
-    setCompletedInfo({ orderId, rewardedHandles })
+    navigate('/orders')
   }
 
   return (
@@ -204,8 +166,7 @@ export default function CheckoutPage() {
       <div>
         <h1>Checkout</h1>
         <p className="text-muted mt-1">
-          Lengkapi pengiriman, terapkan kode promo atau Creator Credit, lalu selesaikan pembayaran
-          simulasi.
+          Lengkapi pengiriman, terapkan kode promo atau Creator Credit, lalu selesaikan pembayaran.
         </p>
       </div>
 
@@ -261,9 +222,12 @@ export default function CheckoutPage() {
                   aria-pressed={shippingId === opt.id}
                   onClick={() => setShippingId(opt.id)}
                 >
-                  <div>
-                    <strong>{opt.courier}</strong>
-                    <small>Estimasi {opt.eta}</small>
+                  <div className="shipping-option-main">
+                    <CourierBrandLogo courierId={opt.id} height={22} className="shipping-option-logo" />
+                    <div>
+                      <strong>{opt.courier}</strong>
+                      <small>Estimasi {opt.eta}</small>
+                    </div>
                   </div>
                   <strong>{formatRupiah(opt.cost)}</strong>
                 </button>
@@ -315,20 +279,35 @@ export default function CheckoutPage() {
 
               {showPromoList && (
                 <div className="promo-helper-list">
-                  {activePromos.map((p) => (
-                    <button
-                      key={p.code}
-                      type="button"
-                      className="promo-pill-card"
-                      onClick={() => handleApplyPromo(p.code)}
-                    >
-                      <div>
-                        <strong>{p.code}</strong>
-                        <span className="text-muted">{p.description}</span>
-                      </div>
-                      <span className="font-semibold">Pakai</span>
-                    </button>
-                  ))}
+                  {activePromos.map((p) => {
+                    const shortfall = Math.max(0, p.minSubtotal - totals.subtotal)
+                    const isApplied = totals.appliedPromo?.code === p.code
+                    return (
+                      <button
+                        key={p.code}
+                        type="button"
+                        className={`promo-pill-card${isApplied ? ' is-applied' : ''}`}
+                        onClick={() => handleApplyPromo(p.code)}
+                      >
+                        <div>
+                          <strong>{p.code}</strong>
+                          <span className="text-muted">{p.description}</span>
+                          {shortfall > 0 && (
+                            <span className="promo-shortfall-hint">
+                              Tambah {formatRupiah(shortfall)} lagi
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`promo-apply-pill${
+                            isApplied ? ' is-applied' : shortfall > 0 ? ' is-shortfall' : ''
+                          }`}
+                        >
+                          {isApplied ? 'Aktif' : 'Pakai'}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -416,6 +395,7 @@ export default function CheckoutPage() {
             Pilih Pembayaran &amp; Bayar
           </Button>
           <Link to="/cart" className="btn btn-ghost w-full">
+            <ArrowLeft className="arrow-motion arrow-left" size={15} aria-hidden="true" />
             Kembali ke Cart
           </Link>
         </aside>
@@ -424,6 +404,7 @@ export default function CheckoutPage() {
       <FakePaymentModal
         open={payModalOpen}
         amount={totals.grandTotal}
+        phone={phone}
         onClose={() => setPayModalOpen(false)}
         onPaySuccess={handlePaymentSuccess}
       />
