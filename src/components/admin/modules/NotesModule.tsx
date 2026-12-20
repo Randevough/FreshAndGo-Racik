@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus'
+import { pickFilter } from '../../../lib/adminQueue'
 import { MIN_BOTTLE_BASE_PRICE, MIN_NOTE_PRICE_PER_ML } from '../../../lib/adminInput'
 import { formatLayerLabel, formatRupiah } from '../../../lib/scentPricing'
 import { useStoreData } from '../../../store/storeData'
@@ -11,13 +12,14 @@ import { useAdminToast } from '../AdminToast'
 import { AdminSearch, AdminSwitch, AdminToolbar, FilterPills } from '../AdminUi'
 import NoteDrawer from './NoteDrawer'
 
-type LayerFilter = 'all' | NoteLayer | 'archived'
+type LayerFilter = 'all' | NoteLayer | 'soldout' | 'archived'
 
 const LAYER_FILTERS: Array<{ key: LayerFilter; label: string }> = [
   { key: 'all', label: 'Semua' },
   { key: 'top', label: 'Top' },
   { key: 'middle', label: 'Heart' },
   { key: 'base', label: 'Base' },
+  { key: 'soldout', label: 'Habis' },
   { key: 'archived', label: 'Nonaktif' },
 ]
 
@@ -207,10 +209,12 @@ function NoteRow({ note, onEdit }: { note: PerfumeNote; onEdit: () => void }) {
 
 type DrawerState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; id: string }
 
-export default function NotesModule() {
+export default function NotesModule({ initialFilter }: { initialFilter?: string }) {
   const { notes } = useStoreData()
   const [query, setQuery] = useState('')
-  const [layer, setLayer] = useState<LayerFilter>('all')
+  const [layer, setLayer] = useState<LayerFilter>(() =>
+    pickFilter<LayerFilter>(initialFilter, LAYER_FILTERS.map((f) => f.key), 'all'),
+  )
   const [drawer, setDrawer] = useState<DrawerState>({ mode: 'closed' })
 
   const filtered = useMemo(() => {
@@ -220,7 +224,9 @@ export default function NotesModule() {
         if (!note.archived) return false
       } else {
         if (note.archived) return false
-        if (layer !== 'all' && note.layer !== layer) return false
+        if (layer === 'soldout') {
+          if (note.inStock) return false
+        } else if (layer !== 'all' && note.layer !== layer) return false
       }
       if (!q) return true
       return (

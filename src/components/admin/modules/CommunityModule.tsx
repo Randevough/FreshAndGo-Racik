@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { SlidersHorizontalIcon } from '@phosphor-icons/react/dist/csr/SlidersHorizontal'
+import { pickFilter } from '../../../lib/adminQueue'
 import { useStoreData } from '../../../store/storeData'
 import type { CommunityBlend } from '../../../types'
 import { Button } from '../../ui'
@@ -106,11 +107,13 @@ function BlendDrawer({ blend, onClose }: { blend: CommunityBlend; onClose: () =>
   )
 }
 
-export default function CommunityModule() {
+export default function CommunityModule({ initialFilter }: { initialFilter?: string }) {
   const { communityBlends, setBlendHidden, setBlendFeatured } = useStoreData()
   const { notify } = useAdminToast()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<BlendFilter>('all')
+  const [filter, setFilter] = useState<BlendFilter>(() =>
+    pickFilter<BlendFilter>(initialFilter, FILTERS.map((f) => f.key), 'all'),
+  )
   const [openId, setOpenId] = useState<string | null>(null)
 
   const filtered = useMemo(() => {

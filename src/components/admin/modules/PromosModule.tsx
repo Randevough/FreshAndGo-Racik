@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus'
+import { pickFilter } from '../../../lib/adminQueue'
 import { getPromoPreview } from '../../../lib/promos'
 import { useStoreData } from '../../../store/storeData'
 import type { PromoCode } from '../../../types'
@@ -27,11 +28,13 @@ const TYPE_LABEL: Record<PromoCode['type'], string> = {
 
 type DrawerState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; code: string }
 
-export default function PromosModule() {
+export default function PromosModule({ initialFilter }: { initialFilter?: string }) {
   const { promoCodes, togglePromoActive, restorePromoCode } = useStoreData()
   const { notify } = useAdminToast()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<PromoFilter>('all')
+  const [filter, setFilter] = useState<PromoFilter>(() =>
+    pickFilter<PromoFilter>(initialFilter, FILTERS.map((f) => f.key), 'all'),
+  )
   const [drawer, setDrawer] = useState<DrawerState>({ mode: 'closed' })
 
   const filtered = useMemo(() => {

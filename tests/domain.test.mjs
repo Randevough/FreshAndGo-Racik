@@ -17,6 +17,9 @@ export * from './src/lib/cartSync'
 export * from './src/lib/adminInput'
 export * from './src/lib/slug'
 export * from './src/lib/storefront'
+export * from './src/lib/adminQueue'
+export * from './src/lib/snapshot'
+export * from './src/lib/domainReset'
 `
 
 const result = buildSync({
@@ -78,6 +81,17 @@ const {
   DEFAULT_STOREFRONT,
   SHIPPING_OPTIONS,
   PRICING_CONFIG,
+  buildActionQueue,
+  pickFilter,
+  buildSnapshot,
+  validateSnapshot,
+  validateSnapshotText,
+  snapshotFileName,
+  RESET_DOMAINS,
+  getDomainSeed,
+  getSeedForImpact,
+  getSeedSnapshot,
+  SNAPSHOT_APP,
 } = mod.exports
 
 test('PRD Dynamic Pricing: all 4 verification test cases match exact IDR outputs', () => {
@@ -755,4 +769,170 @@ test('admin input validation and id helpers', () => {
   assert.equal(slugify('Mawar & Embun Pagi!'), 'mawar-dan-embun-pagi')
   assert.equal(uniqueId('mawar', ['mawar', 'mawar-2']), 'mawar-3')
   assert.equal(uniqueId('baru', ['mawar']), 'baru')
+})
+
+// ---------------------------------------------------------------------------
+// Admin P2: action queue, per-domain reset, JSON export and import
+// ---------------------------------------------------------------------------
+
+const seedState = () => {
+  const s = getSeedSnapshot()
+  return {
+    products: s.products,
+    notes: s.notes,
+    bottleSizes: s.bottleSizes,
+    promoCodes: s.promoCodes,
+    shippingOptions: s.shippingOptions,
+    storefront: s.storefront,
+    communityBlends: s.communityBlends,
+    orders: s.orders,
+  }
+}
+
+test('action queue lists what needs attention with tab and filter, urgent first', () => {
+  const s = seedState()
+  const clean = buildActionQueue(s)
+  assert.equal(clean.some((q) => q.urgent), false)
+
+  const busy = buildActionQueue({
+    ...s,
+    orders: s.orders.map((o, i) => (i === 0 ? { ...o, status: 'Paid' } : o)),
+    notes: s.notes.map((n, i) => (i < 2 ? { ...n, inStock: false, archived: false } : n)),
+    promoCodes: s.promoCodes.map((p, i) => (i === 0 ? { ...p, active: false } : p)),
+    communityBlends: s.communityBlends.map((b, i) => (i === 0 ? { ...b, hidden: true } : b)),
+    products: s.products.map((p, i) => (i === 0 ? { ...p, published: false } : p)),
+    shippingOptions: s.shippingOptions.map((x) => ({ ...x, active: false })),
+  })
+  const byId = Object.fromEntries(busy.map((q) => [q.id, q]))
+  assert.deepEqual(
+    [byId['no-courier'].tab, byId['no-courier'].filter],
+    ['promo-shipping', 'all'],
+  )
+  assert.deepEqual([byId['paid-orders'].tab, byId['paid-orders'].filter], ['orders', 'Paid'])
+  assert.equal(byId['soldout-notes'].filter, 'soldout')
+  assert.ok(byId['soldout-notes'].count >= 2)
+  assert.deepEqual([byId['draft-products'].tab, byId['draft-products'].filter], ['catalog-products', 'draft'])
+  assert.deepEqual([byId['inactive-promos'].tab, byId['inactive-promos'].filter], ['promo-codes', 'inactive'])
+  assert.deepEqual([byId['hidden-blends'].tab, byId['hidden-blends'].filter], ['community', 'hidden'])
+  assert.deepEqual(busy.slice(0, 2).map((q) => q.urgent), [true, true])
+  assert.equal(busy.slice(2).every((q) => !q.urgent), true)
+
+  // archived items never nag
+  const quiet = buildActionQueue({
+    ...s,
+    notes: s.notes.map((n) => ({ ...n, inStock: false, archived: true })),
+    promoCodes: s.promoCodes.map((p) => ({ ...p, active: false, archived: true })),
+  })
+  assert.equal(quiet.some((q) => q.id === 'soldout-notes' || q.id === 'inactive-promos'), false)
+  assert.equal(pickFilter('Paid', ['all', 'Paid'], 'all'), 'Paid')
+  assert.equal(pickFilter('nonsense', ['all', 'Paid'], 'all'), 'all')
+  assert.equal(pickFilter(undefined, ['all', 'Paid'], 'all'), 'all')
+})
+
+test('per-domain reset returns exactly the seed for the keys that domain owns', () => {
+  assert.deepEqual(RESET_DOMAINS.map((d) => d.key), ['products', 'notes', 'promos', 'shipping', 'storefront', 'community'])
+  const seed = getSeedForImpact()
+  const expected = {
+    products: ['products'],
+    notes: ['notes', 'bottleSizes'],
+    promos: ['promoCodes'],
+    shipping: ['shippingOptions'],
+    storefront: ['storefront'],
+    community: ['communityBlends'],
+  }
+  for (const domain of RESET_DOMAINS) {
+    const fresh = getDomainSeed(domain.key)
+    assert.deepEqual(Object.keys(fresh).sort(), [...expected[domain.key]].sort(), domain.key)
+    for (const key of Object.keys(fresh)) assert.deepEqual(fresh[key], seed[key])
+    const impact = domain.impact(seed)
+    assert.ok(impact.length > 30)
+    assert.doesNotMatch(impact, /[\u2014\u00B7]/)
+  }
+  assert.match(getDomainSeed('promos').promoCodes.map((p) => p.code).join(','), /FRESH15/)
+  assert.match(RESET_DOMAINS[0].impact(seed), new RegExp(String(seed.products.length)))
+  // independent copies: mutating a result never leaks into the next reset
+  getDomainSeed('products').products[0].name = 'MUTATED'
+  assert.notEqual(getDomainSeed('products').products[0].name, 'MUTATED')
+})
+
+test('JSON export round-trips through strict import validation', () => {
+  const file = buildSnapshot(seedState(), new Date('2026-12-21T01:02:00Z'))
+  assert.equal(file.app, SNAPSHOT_APP)
+  assert.equal(file.version, 1)
+  assert.match(snapshotFileName(new Date(2026, 11, 21, 8, 5)), /^fresh-and-go-admin-20261221-0805\.json$/)
+
+  const checked = validateSnapshotText(JSON.stringify(file, null, 2))
+  assert.equal(checked.ok, true)
+  assert.deepEqual(checked.counts.map((c) => c.key).sort(), Object.keys(file.data).sort())
+  assert.equal(checked.counts.find((c) => c.key === 'products').count, file.data.products.length)
+
+  // second pass is stable
+  const again = validateSnapshot(JSON.parse(JSON.stringify(buildSnapshot(checked.data))))
+  assert.equal(again.ok, true)
+  assert.deepEqual(again.data, checked.data)
+
+  // edits survive: an edited promo and an archived product come back unchanged
+  const edited = seedState()
+  edited.promoCodes = edited.promoCodes.map((p) => (p.code === 'FRESH15' ? { ...p, value: 22 } : p))
+  edited.products = edited.products.map((p, i) => (i === 0 ? { ...p, archived: true, published: false } : p))
+  const roundtrip = validateSnapshotText(JSON.stringify(buildSnapshot(edited)))
+  assert.equal(roundtrip.ok, true)
+  assert.equal(roundtrip.data.promoCodes.find((p) => p.code === 'FRESH15').value, 22)
+  assert.equal(roundtrip.data.products[0].archived, true)
+
+  // a partial file only touches the domains it carries
+  const partial = validateSnapshot({
+    app: SNAPSHOT_APP,
+    version: 1,
+    data: { promoCodes: edited.promoCodes },
+  })
+  assert.equal(partial.ok, true)
+  assert.deepEqual(Object.keys(partial.data), ['promoCodes'])
+})
+
+test('JSON import rejects invalid files with a clear reason and applies nothing', () => {
+  const good = JSON.parse(JSON.stringify(buildSnapshot(seedState())))
+  const reject = (mutate, pattern) => {
+    const copy = JSON.parse(JSON.stringify(good))
+    mutate(copy)
+    const res = validateSnapshot(copy)
+    assert.equal(res.ok, false, String(pattern))
+    assert.match(res.errors.join(' | '), pattern)
+  }
+
+  assert.match(validateSnapshotText('').errors[0], /Tempel/)
+  assert.match(validateSnapshotText('{not json').errors[0], /Bukan JSON/)
+  assert.equal(validateSnapshotText('[]').ok, false)
+  assert.equal(validateSnapshotText('x'.repeat(2_000_001)).ok, false)
+
+  reject((f) => { f.app = 'lain' }, /penanda aplikasi/)
+  reject((f) => { f.version = 2 }, /Versi file 2/)
+  reject((f) => { delete f.data }, /"data"/)
+  reject((f) => { f.data = {} }, /tidak berisi data/)
+  reject((f) => { f.data.rahasia = [] }, /Kunci tidak dikenal: rahasia/)
+  reject((f) => { f.data.promoCodes = 'x' }, /Kode promo: harus berupa daftar/)
+  reject((f) => { f.data.promoCodes.push({ code: 'BAD', type: 'wat' }) }, /Kode promo: 1 entri tidak valid/)
+  reject((f) => { f.data.promoCodes.push(f.data.promoCodes[0]) }, /Kode promo: 1 entri tidak valid atau duplikat/)
+  reject((f) => { f.data.products[1].slug = f.data.products[0].slug }, /slug yang sama/)
+  reject((f) => { f.data.products[0].variants = [] ; f.data.products[0].id = 'baru-x' }, /Parfum: 1 entri tidak valid/)
+  reject((f) => { f.data.notes = [] }, /Bibit: daftar tidak boleh kosong/)
+  reject((f) => { f.data.notes[0].layer = 'nope' }, /Bibit: 1 entri tidak valid/)
+  reject((f) => { f.data.bottleSizes = f.data.bottleSizes.slice(0, 2) }, /30, 50, dan 100/)
+  reject((f) => { f.data.bottleSizes[0].basePrice = 5 }, /minimal Rp 1\.000/)
+  reject((f) => { f.data.shippingOptions[0].cost = -1 }, /Kurir: 1 entri tidak valid/)
+  reject((f) => { f.data.communityBlends[0].composition = {} }, /Resep komunitas: 1 entri tidak valid/)
+  reject((f) => { f.data.orders.push({ junk: true }) }, /Pesanan: 1 entri tidak valid/)
+  reject((f) => { f.data.storefront = [] }, /Banner & teks/)
+  reject((f) => { f.data.storefront.atelier = 'x' }, /Banner & teks/)
+
+  // several problems are reported together
+  const multi = JSON.parse(JSON.stringify(good))
+  multi.data.notes = []
+  multi.data.rahasia = 1
+  assert.ok(validateSnapshot(multi).errors.length >= 2)
+
+  // an empty list is a valid state for domains that may be emptied
+  const emptied = validateSnapshot({ app: SNAPSHOT_APP, version: 1, data: { shippingOptions: [], promoCodes: [] } })
+  assert.equal(emptied.ok, true)
+  assert.deepEqual(emptied.data.shippingOptions, [])
 })

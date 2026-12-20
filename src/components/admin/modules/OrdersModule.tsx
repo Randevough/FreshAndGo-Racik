@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { pickFilter } from '../../../lib/adminQueue'
 import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
 import {
@@ -158,10 +159,12 @@ function OrderDrawer({ order, onClose }: { order: Order; onClose: () => void }) 
   )
 }
 
-export default function OrdersModule() {
+export default function OrdersModule({ initialFilter }: { initialFilter?: string }) {
   const { orders } = useStoreData()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<StatusFilter>('all')
+  const [filter, setFilter] = useState<StatusFilter>(() =>
+    pickFilter<StatusFilter>(initialFilter, ['all', ...ORDER_STATUS_OPTIONS], 'all'),
+  )
   const [openId, setOpenId] = useState<string | null>(null)
 
   const counts = useMemo(() => {

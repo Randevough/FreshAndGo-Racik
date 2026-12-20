@@ -1,6 +1,6 @@
 ﻿# Fresh & Go Perfume — Custom Perfume E-Commerce & Scent Lab
 
-Aplikasi web e-commerce parfum custom **Fresh & Go Perfume** lengkap dengan **Scent Lab** (racik parfum 3-layer), **Scentpedia**, **Community Vault** (like, remix, publish formula + Creator Credit), **Checkout simulasi**, dan **Mini Admin Dashboard**.
+Aplikasi web e-commerce parfum custom **Fresh & Go Perfume** lengkap dengan **Scent Lab** (racik parfum 3-layer), **Scentpedia**, **Community Vault** (like, remix, publish formula + Creator Credit), **Checkout simulasi**, dan **Admin**.
 
 Semua data berjalan di sisi browser (`localStorage`), jadi **tidak perlu setup database atau backend** untuk menjalankannya secara lokal.
 
@@ -66,7 +66,7 @@ Tidak perlu daftar manual untuk mencoba semua role. Gunakan **Demo Account Switc
 | :--- | :--- | :--- | :--- |
 | **Customer** | Rafi Fernanda (`@rafi.f`) | `customer@freshandgo.id` | Belanja katalog, racik parfum, checkout |
 | **Creator** | Nadia Putri (`@nadia.scents`) | `creator@freshandgo.id` | Saldo awal Creator Credit `Rp 40.000` |
-| **Admin** | Admin Lab Fresh & Go (`@admin.fng`) | `admin@freshandgo.id` | Akses halaman Mini Admin (`#/admin`) |
+| **Admin** | Admin Lab Fresh & Go (`@admin.fng`) | `admin@freshandgo.id` | Akses halaman Admin (`#/admin`) |
 
 > **Tip:** Jika ingin mengembalikan semua data (keranjang, pesanan, formula custom) ke kondisi awal, gunakan tombol **Reset Demo Data** di aplikasi atau hapus `localStorage` browser.
 
@@ -81,7 +81,7 @@ Tidak perlu daftar manual untuk mencoba semua role. Gunakan **Demo Account Switc
 - `#/community` — Community Vault (jelajah, like, remix, & publish formula)
 - `#/cart` & `#/checkout` — Keranjang & simulasi pembayaran
 - `#/orders` — Riwayat pesanan & profil
-- `#/admin` — Mini Admin Dashboard (login sebagai Admin)
+- `#/admin` — Admin (login sebagai Admin)
 
 ---
 

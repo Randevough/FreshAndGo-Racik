@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus'
+import { pickFilter } from '../../../lib/adminQueue'
 import { formatRupiah } from '../../../lib/scentPricing'
 import { useStoreData } from '../../../store/storeData'
 import { Button } from '../../ui'
@@ -20,11 +21,13 @@ const FILTERS: Array<{ key: ProductFilter; label: string }> = [
 
 type DrawerState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; id: string }
 
-export default function ProductsModule() {
+export default function ProductsModule({ initialFilter }: { initialFilter?: string }) {
   const { products, updateProduct, restoreProduct } = useStoreData()
   const { notify } = useAdminToast()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<ProductFilter>('all')
+  const [filter, setFilter] = useState<ProductFilter>(() =>
+    pickFilter<ProductFilter>(initialFilter, FILTERS.map((f) => f.key), 'all'),
+  )
   const [drawer, setDrawer] = useState<DrawerState>({ mode: 'closed' })
 
   const filtered = useMemo(() => {

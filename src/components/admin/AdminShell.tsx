@@ -56,8 +56,10 @@ export default function AdminShell() {
   const isDesktop = useIsDesktop()
   const tab = parseAdminTab(params.get('tab'))
 
+  const initialFilter = params.get('filter') ?? undefined
   const goTo = useCallback(
-    (id: AdminTabId) => setParams(id === 'overview' ? {} : { tab: id }, { replace: true }),
+    (id: AdminTabId, filter?: string) =>
+      setParams(id === 'overview' ? {} : filter ? { tab: id, filter } : { tab: id }, { replace: true }),
     [setParams],
   )
 
@@ -134,13 +136,13 @@ export default function AdminShell() {
             </div>
 
             {tab === 'overview' && <OverviewModule goTo={goTo} />}
-            {tab === 'orders' && <OrdersModule />}
-            {tab === 'catalog-products' && <ProductsModule />}
-            {tab === 'catalog-notes' && <NotesModule />}
-            {tab === 'promo-codes' && <PromosModule />}
+            {tab === 'orders' && <OrdersModule initialFilter={initialFilter} />}
+            {tab === 'catalog-products' && <ProductsModule initialFilter={initialFilter} />}
+            {tab === 'catalog-notes' && <NotesModule initialFilter={initialFilter} />}
+            {tab === 'promo-codes' && <PromosModule initialFilter={initialFilter} />}
             {tab === 'promo-banner' && <StorefrontModule goTo={goTo} />}
-            {tab === 'promo-shipping' && <ShippingModule />}
-            {tab === 'community' && <CommunityModule />}
+            {tab === 'promo-shipping' && <ShippingModule initialFilter={initialFilter} />}
+            {tab === 'community' && <CommunityModule initialFilter={initialFilter} />}
             {tab === 'system' && <SystemModule />}
           </div>
         </div>

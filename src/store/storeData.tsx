@@ -26,7 +26,9 @@ import {
   hydrateShippingOptions,
   hydrateStorefront,
 } from '../lib/hydrate'
+import { getDomainSeed, type ResetDomain } from '../lib/domainReset'
 import { ORDER_STATUS_FLOW, getNextOrderStatus } from '../lib/orderStatus'
+import type { SnapshotData } from '../lib/snapshot'
 import { slugify, uniqueId } from '../lib/slug'
 import { DEFAULT_STOREFRONT } from '../lib/storefront'
 import {
@@ -112,6 +114,10 @@ interface StoreDataContextValue {
   archivePromoCode: (code: string) => void
   restorePromoCode: (code: string) => void
   deletePromoCode: (code: string) => void
+  /** Restores one admin domain to its seed data. Orders and accounts are untouched. */
+  resetDomain: (domain: ResetDomain) => void
+  /** Replaces every domain present in a validated import. */
+  applySnapshot: (data: Partial<SnapshotData>) => void
   resetAllDemoData: () => void
 }
 
@@ -387,6 +393,22 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
     setPromoCodes((prev) => prev.filter((p) => p.code !== code))
   }, [])
 
+  const applySnapshot = useCallback((data: Partial<SnapshotData>) => {
+    if (data.products) setProducts(data.products)
+    if (data.notes) setNotes(data.notes)
+    if (data.bottleSizes) setBottleSizes(data.bottleSizes)
+    if (data.promoCodes) setPromoCodes(data.promoCodes)
+    if (data.shippingOptions) setShippingOptions(data.shippingOptions)
+    if (data.storefront) setStorefront(data.storefront)
+    if (data.communityBlends) setCommunityBlends(data.communityBlends)
+    if (data.orders) setOrders(data.orders)
+  }, [])
+
+  const resetDomain = useCallback(
+    (domain: ResetDomain) => applySnapshot(getDomainSeed(domain)),
+    [applySnapshot],
+  )
+
   const resetAllDemoData = useCallback(() => {
     const fresh = resetDemoData()
     setProducts(fresh.products)
@@ -444,6 +466,8 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       archivePromoCode,
       restorePromoCode,
       deletePromoCode,
+      resetDomain,
+      applySnapshot,
       resetAllDemoData,
     }),
     [
@@ -489,6 +513,8 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       archivePromoCode,
       restorePromoCode,
       deletePromoCode,
+      resetDomain,
+      applySnapshot,
       resetAllDemoData,
     ],
   )

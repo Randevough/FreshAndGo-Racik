@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/csr/PencilSimple'
 import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus'
+import { pickFilter } from '../../../lib/adminQueue'
 import { validateShippingInput, type ShippingField } from '../../../lib/adminInput'
 import { formatRupiah } from '../../../lib/scentPricing'
 import { useStoreData } from '../../../store/storeData'
@@ -147,11 +148,13 @@ function ShippingDrawer({ option, onClose }: { option: ShippingOption | null; on
 
 type DrawerState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; id: string }
 
-export default function ShippingModule() {
+export default function ShippingModule({ initialFilter }: { initialFilter?: string }) {
   const { shippingOptions, activeShippingOptions, updateShippingOption, restoreShippingOption } =
     useStoreData()
   const { notify } = useAdminToast()
-  const [filter, setFilter] = useState<ShippingFilter>('all')
+  const [filter, setFilter] = useState<ShippingFilter>(() =>
+    pickFilter<ShippingFilter>(initialFilter, FILTERS.map((f) => f.key), 'all'),
+  )
   const [drawer, setDrawer] = useState<DrawerState>({ mode: 'closed' })
 
   const filtered = useMemo(

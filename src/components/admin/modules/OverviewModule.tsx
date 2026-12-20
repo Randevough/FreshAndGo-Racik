@@ -1,47 +1,75 @@
-import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
-import { getLivePromos } from '../../../lib/promos'
+import { useMemo } from 'react'
+import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
+import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check'
+import { buildActionQueue } from '../../../lib/adminQueue'
 import { useStoreData } from '../../../store/storeData'
 import type { AdminTabId } from '../navConfig'
 
-export default function OverviewModule({ goTo }: { goTo: (tab: AdminTabId) => void }) {
-  const { orders, notes, promoCodes } = useStoreData()
+const ACTION_LABEL: Record<string, string> = {
+  orders: 'Buka Pesanan',
+  'catalog-products': 'Buka Parfum',
+  'catalog-notes': 'Buka Bibit',
+  'promo-codes': 'Buka Kode Promo',
+  'promo-shipping': 'Buka Pengiriman',
+  community: 'Buka Komunitas',
+}
 
-  const paidOrders = orders.filter((o) => o.status === 'Paid').length
-  const soldOutNotes = notes.filter((n) => !n.archived && !n.inStock).length
-  const liveCount = getLivePromos(promoCodes).length
-  const visiblePromos = promoCodes.filter((p) => !p.archived).length
+export default function OverviewModule({
+  goTo,
+}: {
+  goTo: (tab: AdminTabId, filter?: string) => void
+}) {
+  const { orders, notes, promoCodes, communityBlends, products, shippingOptions } = useStoreData()
 
-  const rows: Array<{ id: AdminTabId; title: string; detail: string }> = [
-    {
-      id: 'orders',
-      title: 'Pesanan baru dibayar',
-      detail: paidOrders > 0 ? `${paidOrders} pesanan menunggu diproses` : 'Semua pesanan sudah diproses',
-    },
-    {
-      id: 'catalog-notes',
-      title: 'Stok bibit',
-      detail: soldOutNotes > 0 ? `${soldOutNotes} bibit ditandai habis` : 'Semua bibit tersedia',
-    },
-    {
-      id: 'promo-codes',
-      title: 'Kode promo',
-      detail: `${liveCount} aktif dari ${visiblePromos} promo`,
-    },
-  ]
+  const queue = useMemo(
+    () => buildActionQueue({ orders, notes, promoCodes, communityBlends, products, shippingOptions }),
+    [orders, notes, promoCodes, communityBlends, products, shippingOptions],
+  )
 
   return (
-    <div className="admin-stack">
-      <div className="admin-card">
-        {rows.map((row) => (
-          <button type="button" className="admin-row admin-jump-row" key={row.id} onClick={() => goTo(row.id)}>
-            <span className="min-w-0">
-              <strong>{row.title}</strong>
-              <span className="admin-row-sub">{row.detail}</span>
-            </span>
-            <CaretRightIcon size={16} aria-hidden="true" />
-          </button>
-        ))}
+    <section className="admin-stack" aria-labelledby="queue-title">
+      <div className="admin-queue-head">
+        <h3 id="queue-title" className="admin-section-title">
+          Perlu tindakan
+        </h3>
+        <span className="admin-list-meta tabular-nums">
+          {queue.length > 0 ? `${queue.length} hal menunggu` : 'Tidak ada antrean'}
+        </span>
       </div>
-    </div>
+
+      {queue.length === 0 ? (
+        <div className="admin-card admin-queue-empty">
+          <CheckIcon size={18} weight="bold" aria-hidden="true" />
+          <p>Semua beres. Tidak ada pesanan, stok, promo, atau resep yang menunggu tindakan.</p>
+        </div>
+      ) : (
+        <div className="admin-card">
+          {queue.map((item) => (
+            <button
+              type="button"
+              className="admin-row admin-jump-row admin-queue-row"
+              key={item.id}
+              aria-label={`${item.title}: ${item.detail} ${ACTION_LABEL[item.tab]}`}
+              onClick={() => goTo(item.tab, item.filter)}
+            >
+              <span className="admin-queue-count tabular-nums" aria-hidden="true">
+                {item.count}
+              </span>
+              <span className="min-w-0 admin-queue-copy">
+                <span className="admin-row-title">
+                  <strong>{item.title}</strong>
+                  {item.urgent && <span className="fng-editorial-pill">Prioritas</span>}
+                </span>
+                <span className="admin-row-sub">{item.detail}</span>
+              </span>
+              <span className="admin-queue-cta">
+                <span>{ACTION_LABEL[item.tab]}</span>
+                <ArrowRightIcon size={15} aria-hidden="true" />
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
