@@ -22,6 +22,7 @@ export type OrderStatus =
   | 'Quality Check'
   | 'Shipped'
   | 'Delivered'
+  | 'Cancelled'
 export type PaymentMethod = 'QRIS' | 'Virtual Account' | 'E-Wallet'
 
 export interface BottleSizeConfig {
@@ -84,6 +85,8 @@ export interface PerfumeNote {
   recommendedPct?: string
   occasions: Occasion[]
   bestPairings: string[]
+  /** Archived notes stay resolvable for old formulas but leave Scent Lab and Scentpedia. */
+  archived?: boolean
 }
 
 export interface BlendSlot {
@@ -132,6 +135,10 @@ export interface CommunityBlend {
   isRemix: boolean
   remixedFrom: BlendRemixSource | null
   createdAt: string
+  /** Admin moderation: hidden recipes leave every public surface. */
+  hidden?: boolean
+  /** Admin moderation: featured recipes are sorted first. */
+  featured?: boolean
 }
 
 export interface SavedCustomFormula {
@@ -166,6 +173,18 @@ export interface PromoCode {
   maxDiscount: number
   appliesTo: 'all' | 'custom' | 'shipping'
   active: boolean
+  /** Alternative threshold: eligible when the scoped cart holds at least this many bottles. */
+  minBottles?: number
+  /** Optional storefront headline (Penawaran Atelier). */
+  title?: string
+  /** Optional storefront benefit sentence (Penawaran Atelier). */
+  benefit?: string
+  /** Shown as a card in Penawaran Atelier on the home page. */
+  featured?: boolean
+  /** Shown in the announcement banner (only one promo at a time). */
+  showInBanner?: boolean
+  /** Archived promos are hidden from the storefront and cannot be applied. */
+  archived?: boolean
 }
 
 export interface ShippingOption {
@@ -173,6 +192,15 @@ export interface ShippingOption {
   courier: string
   eta: string
   cost: number
+  /** Inactive couriers are hidden from Checkout. Defaults to true. */
+  active?: boolean
+  archived?: boolean
+}
+
+export interface StorefrontSettings {
+  announcement: { enabled: boolean; text: string }
+  atelier: { enabled: boolean; eyebrow: string; title: string; description: string }
+  freeShipping: { enabled: boolean; progressCopy: string; metCopy: string }
 }
 
 export interface ShippingAddress {
@@ -264,6 +292,8 @@ export interface Product {
   published: boolean
   createdAt: string
   image?: string
+  /** Archived products are unpublished and tucked away in Admin. */
+  archived?: boolean
 }
 
 export interface CollectionItem {

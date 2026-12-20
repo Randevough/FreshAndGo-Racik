@@ -1,16 +1,24 @@
+import { PRODUCTS } from '../data/products'
 import {
+  PRICING_CONFIG,
   SEED_COMMUNITY_BLENDS,
   SEED_NOTES,
   SEED_ORDERS,
   SEED_PROMO_CODES,
   SEED_USERS,
+  SHIPPING_OPTIONS,
 } from '../data/seed'
+import { DEFAULT_STOREFRONT } from './storefront'
 import type {
+  BottleSizeConfig,
   CommunityBlend,
   DemoUser,
   Order,
   PerfumeNote,
+  Product,
   PromoCode,
+  ShippingOption,
+  StorefrontSettings,
   UnifiedCartItem,
 } from '../types'
 
@@ -25,6 +33,10 @@ export const STORAGE_KEYS = {
   orders: `${STORAGE_PREFIX}orders`,
   promoCodes: `${STORAGE_PREFIX}promoCodes`,
   pendingPromo: `${STORAGE_PREFIX}pendingPromo`,
+  products: `${STORAGE_PREFIX}products`,
+  bottleSizes: `${STORAGE_PREFIX}bottleSizes`,
+  shippingOptions: `${STORAGE_PREFIX}shippingOptions`,
+  storefront: `${STORAGE_PREFIX}storefront`,
 } as const
 
 export type StorageKeyName = keyof typeof STORAGE_KEYS
@@ -70,6 +82,10 @@ export function getSeedSnapshot(): {
   cart: UnifiedCartItem[]
   orders: Order[]
   promoCodes: PromoCode[]
+  products: Product[]
+  bottleSizes: BottleSizeConfig[]
+  shippingOptions: ShippingOption[]
+  storefront: StorefrontSettings
 } {
   return {
     notes: structuredClone(SEED_NOTES),
@@ -79,6 +95,10 @@ export function getSeedSnapshot(): {
     cart: [],
     orders: structuredClone(SEED_ORDERS),
     promoCodes: structuredClone(SEED_PROMO_CODES),
+    products: structuredClone(PRODUCTS),
+    bottleSizes: structuredClone(PRICING_CONFIG.bottleSizes),
+    shippingOptions: structuredClone(SHIPPING_OPTIONS),
+    storefront: structuredClone(DEFAULT_STOREFRONT),
   }
 }
 
@@ -96,6 +116,10 @@ export function ensureSeedStorage(): void {
     [STORAGE_KEYS.cart, seed.cart],
     [STORAGE_KEYS.orders, seed.orders],
     [STORAGE_KEYS.promoCodes, seed.promoCodes],
+    [STORAGE_KEYS.products, seed.products],
+    [STORAGE_KEYS.bottleSizes, seed.bottleSizes],
+    [STORAGE_KEYS.shippingOptions, seed.shippingOptions],
+    [STORAGE_KEYS.storefront, seed.storefront],
   ]
   for (const [key, value] of entries) {
     if (storage.getItem(key) === null) {
@@ -125,6 +149,10 @@ export function resetDemoData(): ReturnType<typeof getSeedSnapshot> {
     writeStorage(STORAGE_KEYS.cart, seed.cart)
     writeStorage(STORAGE_KEYS.orders, seed.orders)
     writeStorage(STORAGE_KEYS.promoCodes, seed.promoCodes)
+    writeStorage(STORAGE_KEYS.products, seed.products)
+    writeStorage(STORAGE_KEYS.bottleSizes, seed.bottleSizes)
+    writeStorage(STORAGE_KEYS.shippingOptions, seed.shippingOptions)
+    writeStorage(STORAGE_KEYS.storefront, seed.storefront)
   }
   return seed
 }

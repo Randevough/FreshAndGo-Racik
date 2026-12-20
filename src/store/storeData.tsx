@@ -9,11 +9,26 @@ import {
 } from 'react'
 import { PRODUCTS } from '../data/products'
 import {
+  PRICING_CONFIG,
   SEED_COMMUNITY_BLENDS,
   SEED_NOTES,
   SEED_ORDERS,
   SEED_PROMO_CODES,
+  SHIPPING_OPTIONS,
 } from '../data/seed'
+import {
+  hydrateBottleSizes,
+  hydrateCommunityBlends,
+  hydrateNotes,
+  hydrateOrders,
+  hydrateProducts,
+  hydratePromoCodes,
+  hydrateShippingOptions,
+  hydrateStorefront,
+} from '../lib/hydrate'
+import { ORDER_STATUS_FLOW, getNextOrderStatus } from '../lib/orderStatus'
+import { slugify, uniqueId } from '../lib/slug'
+import { DEFAULT_STOREFRONT } from '../lib/storefront'
 import {
   ensureSeedStorage,
   readStorage,
@@ -22,112 +37,242 @@ import {
   writeStorage,
 } from '../lib/storage'
 import type {
+  BottleSizeConfig,
+  BottleSizeMl,
   CommunityBlend,
   Order,
   OrderStatus,
   PerfumeNote,
   Product,
   PromoCode,
+  ShippingOption,
+  StorefrontSettings,
 } from '../types'
 
-export const ORDER_STATUS_FLOW: OrderStatus[] = [
-  'Paid',
-  'Mixing in Lab',
-  'Quality Check',
-  'Shipped',
-  'Delivered',
-]
+export { ORDER_STATUS_FLOW }
+
+/** Fields an admin may change on a promo. The code is the identifier and stays fixed. */
+export type PromoPatch = Partial<Omit<PromoCode, 'code'>>
+export type ProductPatch = Partial<Omit<Product, 'id'>>
+export type NotePatch = Partial<Omit<PerfumeNote, 'id'>>
+export type ShippingPatch = Partial<Omit<ShippingOption, 'id'>>
+export type ProductDraft = Omit<Product, 'id' | 'slug' | 'createdAt'>
+export type NoteDraft = Omit<PerfumeNote, 'id'>
+export type ShippingDraft = Omit<ShippingOption, 'id'>
 
 interface StoreDataContextValue {
   products: Product[]
   notes: PerfumeNote[]
+  /** Every recipe, including hidden ones. Use `visibleBlends` for public surfaces. */
   communityBlends: CommunityBlend[]
+  visibleBlends: CommunityBlend[]
   orders: Order[]
   promoCodes: PromoCode[]
-  updateNote: (noteId: string, patch: Partial<Pick<PerfumeNote, 'inStock' | 'pricePerMl'>>) => void
+  bottleSizes: BottleSizeConfig[]
+  shippingOptions: ShippingOption[]
+  /** Couriers shown in Checkout: active and not archived. */
+  activeShippingOptions: ShippingOption[]
+  storefront: StorefrontSettings
+
+  addProduct: (draft: ProductDraft) => Product
+  updateProduct: (id: string, patch: ProductPatch) => void
+  archiveProduct: (id: string) => void
+  restoreProduct: (id: string) => void
+  deleteProduct: (id: string) => void
+
+  addNote: (draft: NoteDraft) => PerfumeNote
+  updateNote: (noteId: string, patch: NotePatch) => void
+  archiveNote: (noteId: string) => void
+  restoreNote: (noteId: string) => void
+  deleteNote: (noteId: string) => void
+  updateBottleBasePrice: (sizeMl: BottleSizeMl, basePrice: number) => void
+
+  addShippingOption: (draft: ShippingDraft) => ShippingOption
+  updateShippingOption: (id: string, patch: ShippingPatch) => void
+  archiveShippingOption: (id: string) => void
+  restoreShippingOption: (id: string) => void
+  deleteShippingOption: (id: string) => void
+
+  updateStorefront: (next: StorefrontSettings) => void
+
   addCommunityBlend: (blend: CommunityBlend) => void
   toggleLikeBlend: (blendId: string, userId: string) => void
   incrementBlendPurchases: (counts: Record<string, number>) => void
+  setBlendHidden: (blendId: string, hidden: boolean) => void
+  setBlendFeatured: (blendId: string, featured: boolean) => void
+  deleteCommunityBlend: (blendId: string) => void
+
   addOrder: (order: Order) => void
   updateOrderStatus: (orderId: string, status: OrderStatus) => void
   advanceOrderStatus: (orderId: string) => void
+
   togglePromoActive: (code: string) => void
   addPromoCode: (promo: PromoCode) => { ok: boolean; error?: string }
+  updatePromoCode: (code: string, patch: PromoPatch) => void
+  archivePromoCode: (code: string) => void
+  restorePromoCode: (code: string) => void
+  deletePromoCode: (code: string) => void
   resetAllDemoData: () => void
 }
 
 const StoreDataContext = createContext<StoreDataContextValue | null>(null)
 
-function hydrateNotes(stored: PerfumeNote[]): PerfumeNote[] {
-  const byId = new Map(stored.map((n) => [n.id, n]))
-  return SEED_NOTES.map((seed) => {
-    const existing = byId.get(seed.id)
-    if (!existing) return structuredClone(seed)
-    return {
-      ...seed,
-      inStock: existing.inStock,
-      pricePerMl: existing.pricePerMl,
-    }
-  })
-}
-
-function hydratePromoCodes(stored: PromoCode[]): PromoCode[] {
-  const byCode = new Map(stored.map((p) => [p.code.toUpperCase(), p]))
-  const merged = SEED_PROMO_CODES.map((seed) => {
-    const existing = byCode.get(seed.code.toUpperCase())
-    if (!existing) return structuredClone(seed)
-    return {
-      ...seed,
-      active: existing.active,
-    }
-  })
-  const seedCodes = new Set(SEED_PROMO_CODES.map((p) => p.code.toUpperCase()))
-  const custom = stored.filter((p) => !seedCodes.has(p.code.toUpperCase()))
-  return [...merged, ...custom]
-}
-
 export function StoreDataProvider({ children }: { children: ReactNode }) {
   ensureSeedStorage()
 
-  const [products] = useState<Product[]>(PRODUCTS)
+  const [products, setProducts] = useState<Product[]>(() =>
+    hydrateProducts(readStorage<unknown>(STORAGE_KEYS.products, PRODUCTS)),
+  )
   const [notes, setNotes] = useState<PerfumeNote[]>(() =>
-    hydrateNotes(readStorage<PerfumeNote[]>(STORAGE_KEYS.notes, SEED_NOTES)),
+    hydrateNotes(readStorage<unknown>(STORAGE_KEYS.notes, SEED_NOTES)),
   )
   const [communityBlends, setCommunityBlends] = useState<CommunityBlend[]>(() =>
-    readStorage<CommunityBlend[]>(STORAGE_KEYS.communityBlends, SEED_COMMUNITY_BLENDS),
+    hydrateCommunityBlends(readStorage<unknown>(STORAGE_KEYS.communityBlends, SEED_COMMUNITY_BLENDS)),
   )
   const [orders, setOrders] = useState<Order[]>(() =>
-    readStorage<Order[]>(STORAGE_KEYS.orders, SEED_ORDERS),
+    hydrateOrders(readStorage<unknown>(STORAGE_KEYS.orders, SEED_ORDERS), SEED_ORDERS),
   )
   const [promoCodes, setPromoCodes] = useState<PromoCode[]>(() =>
-    hydratePromoCodes(readStorage<PromoCode[]>(STORAGE_KEYS.promoCodes, SEED_PROMO_CODES)),
+    hydratePromoCodes(readStorage<unknown>(STORAGE_KEYS.promoCodes, SEED_PROMO_CODES)),
+  )
+  const [bottleSizes, setBottleSizes] = useState<BottleSizeConfig[]>(() =>
+    hydrateBottleSizes(readStorage<unknown>(STORAGE_KEYS.bottleSizes, PRICING_CONFIG.bottleSizes)),
+  )
+  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>(() =>
+    hydrateShippingOptions(readStorage<unknown>(STORAGE_KEYS.shippingOptions, SHIPPING_OPTIONS)),
+  )
+  const [storefront, setStorefront] = useState<StorefrontSettings>(() =>
+    hydrateStorefront(readStorage<unknown>(STORAGE_KEYS.storefront, DEFAULT_STOREFRONT)),
   )
 
-  useEffect(() => {
-    writeStorage(STORAGE_KEYS.notes, notes)
-  }, [notes])
+  useEffect(() => void writeStorage(STORAGE_KEYS.products, products), [products])
+  useEffect(() => void writeStorage(STORAGE_KEYS.notes, notes), [notes])
+  useEffect(() => void writeStorage(STORAGE_KEYS.communityBlends, communityBlends), [communityBlends])
+  useEffect(() => void writeStorage(STORAGE_KEYS.orders, orders), [orders])
+  useEffect(() => void writeStorage(STORAGE_KEYS.promoCodes, promoCodes), [promoCodes])
+  useEffect(() => void writeStorage(STORAGE_KEYS.bottleSizes, bottleSizes), [bottleSizes])
+  useEffect(() => void writeStorage(STORAGE_KEYS.shippingOptions, shippingOptions), [shippingOptions])
+  useEffect(() => void writeStorage(STORAGE_KEYS.storefront, storefront), [storefront])
 
-  useEffect(() => {
-    writeStorage(STORAGE_KEYS.communityBlends, communityBlends)
-  }, [communityBlends])
+  const visibleBlends = useMemo(() => communityBlends.filter((b) => !b.hidden), [communityBlends])
+  const activeShippingOptions = useMemo(
+    () => shippingOptions.filter((s) => s.active !== false && !s.archived),
+    [shippingOptions],
+  )
 
-  useEffect(() => {
-    writeStorage(STORAGE_KEYS.orders, orders)
-  }, [orders])
-
-  useEffect(() => {
-    writeStorage(STORAGE_KEYS.promoCodes, promoCodes)
-  }, [promoCodes])
-
-  const updateNote = useCallback(
-    (noteId: string, patch: Partial<Pick<PerfumeNote, 'inStock' | 'pricePerMl'>>) => {
-      setNotes((prev) =>
-        prev.map((note) => (note.id === noteId ? { ...note, ...patch } : note)),
-      )
+  // ---- Products
+  const addProduct = useCallback(
+    (draft: ProductDraft): Product => {
+      const id = uniqueId(slugify(draft.name) || 'parfum', [
+        ...products.map((p) => p.id),
+        ...products.map((p) => p.slug),
+      ])
+      const created: Product = {
+        ...draft,
+        id,
+        slug: id,
+        createdAt: new Date().toISOString(),
+        archived: false,
+      }
+      setProducts((prev) => [created, ...prev])
+      return created
     },
-    [],
+    [products],
   )
 
+  const updateProduct = useCallback((id: string, patch: ProductPatch) => {
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p
+        const next = { ...p, ...patch }
+        return next.archived ? { ...next, published: false } : next
+      }),
+    )
+  }, [])
+
+  const archiveProduct = useCallback((id: string) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, archived: true, published: false } : p)),
+    )
+  }, [])
+
+  const restoreProduct = useCallback((id: string) => {
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, archived: false } : p)))
+  }, [])
+
+  const deleteProduct = useCallback((id: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== id))
+  }, [])
+
+  // ---- Notes and base bottle pricing
+  const addNote = useCallback(
+    (draft: NoteDraft): PerfumeNote => {
+      const id = uniqueId(`note-${slugify(draft.name) || 'bibit'}`, notes.map((n) => n.id))
+      const created: PerfumeNote = { ...draft, id, archived: false }
+      setNotes((prev) => [...prev, created])
+      return created
+    },
+    [notes],
+  )
+
+  const updateNote = useCallback((noteId: string, patch: NotePatch) => {
+    setNotes((prev) => prev.map((note) => (note.id === noteId ? { ...note, ...patch } : note)))
+  }, [])
+
+  const archiveNote = useCallback((noteId: string) => {
+    setNotes((prev) => prev.map((n) => (n.id === noteId ? { ...n, archived: true } : n)))
+  }, [])
+
+  const restoreNote = useCallback((noteId: string) => {
+    setNotes((prev) => prev.map((n) => (n.id === noteId ? { ...n, archived: false } : n)))
+  }, [])
+
+  const deleteNote = useCallback((noteId: string) => {
+    setNotes((prev) => prev.filter((n) => n.id !== noteId))
+  }, [])
+
+  const updateBottleBasePrice = useCallback((sizeMl: BottleSizeMl, basePrice: number) => {
+    setBottleSizes((prev) => prev.map((b) => (b.sizeMl === sizeMl ? { ...b, basePrice } : b)))
+  }, [])
+
+  // ---- Shipping
+  const addShippingOption = useCallback(
+    (draft: ShippingDraft): ShippingOption => {
+      const id = uniqueId(slugify(draft.courier) || 'kurir', shippingOptions.map((s) => s.id))
+      const created: ShippingOption = { ...draft, id, archived: false }
+      setShippingOptions((prev) => [...prev, created])
+      return created
+    },
+    [shippingOptions],
+  )
+
+  const updateShippingOption = useCallback((id: string, patch: ShippingPatch) => {
+    setShippingOptions((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s
+        const next = { ...s, ...patch }
+        return next.archived ? { ...next, active: false } : next
+      }),
+    )
+  }, [])
+
+  const archiveShippingOption = useCallback((id: string) => {
+    setShippingOptions((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, archived: true, active: false } : s)),
+    )
+  }, [])
+
+  const restoreShippingOption = useCallback((id: string) => {
+    setShippingOptions((prev) => prev.map((s) => (s.id === id ? { ...s, archived: false } : s)))
+  }, [])
+
+  const deleteShippingOption = useCallback((id: string) => {
+    setShippingOptions((prev) => prev.filter((s) => s.id !== id))
+  }, [])
+
+  const updateStorefront = useCallback((next: StorefrontSettings) => setStorefront(next), [])
+
+  // ---- Community
   const addCommunityBlend = useCallback((blend: CommunityBlend) => {
     setCommunityBlends((prev) => [blend, ...prev])
   }, [])
@@ -157,6 +302,19 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const setBlendHidden = useCallback((blendId: string, hidden: boolean) => {
+    setCommunityBlends((prev) => prev.map((b) => (b.id === blendId ? { ...b, hidden } : b)))
+  }, [])
+
+  const setBlendFeatured = useCallback((blendId: string, featured: boolean) => {
+    setCommunityBlends((prev) => prev.map((b) => (b.id === blendId ? { ...b, featured } : b)))
+  }, [])
+
+  const deleteCommunityBlend = useCallback((blendId: string) => {
+    setCommunityBlends((prev) => prev.filter((b) => b.id !== blendId))
+  }, [])
+
+  // ---- Orders
   const addOrder = useCallback((order: Order) => {
     setOrders((prev) => [order, ...prev])
   }, [])
@@ -171,13 +329,13 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
     setOrders((prev) =>
       prev.map((order) => {
         if (order.orderId !== orderId) return order
-        const idx = ORDER_STATUS_FLOW.indexOf(order.status)
-        if (idx === -1 || idx >= ORDER_STATUS_FLOW.length - 1) return order
-        return { ...order, status: ORDER_STATUS_FLOW[idx + 1] }
+        const next = getNextOrderStatus(order.status)
+        return next ? { ...order, status: next } : order
       }),
     )
   }, [])
 
+  // ---- Promos
   const togglePromoActive = useCallback((code: string) => {
     setPromoCodes((prev) =>
       prev.map((p) => (p.code === code ? { ...p, active: !p.active } : p)),
@@ -190,18 +348,55 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       if (!normalized || promoCodes.some((p) => p.code.toUpperCase() === normalized)) {
         return { ok: false, error: 'Kode promo kosong atau sudah ada.' }
       }
-      setPromoCodes((prev) => [{ ...promo, code: normalized }, ...prev])
+      const incoming: PromoCode = { ...promo, code: normalized }
+      setPromoCodes((prev) => [
+        incoming,
+        ...(incoming.showInBanner ? prev.map((p) => ({ ...p, showInBanner: false })) : prev),
+      ])
       return { ok: true }
     },
     [promoCodes],
   )
 
+  const updatePromoCode = useCallback((code: string, patch: PromoPatch) => {
+    setPromoCodes((prev) =>
+      prev.map((p) => {
+        if (p.code === code) {
+          const next = { ...p, ...patch }
+          return next.archived ? { ...next, active: false } : next
+        }
+        // Only one promo can own the banner slot.
+        return patch.showInBanner ? { ...p, showInBanner: false } : p
+      }),
+    )
+  }, [])
+
+  const archivePromoCode = useCallback((code: string) => {
+    setPromoCodes((prev) =>
+      prev.map((p) =>
+        p.code === code ? { ...p, archived: true, active: false, showInBanner: false } : p,
+      ),
+    )
+  }, [])
+
+  const restorePromoCode = useCallback((code: string) => {
+    setPromoCodes((prev) => prev.map((p) => (p.code === code ? { ...p, archived: false } : p)))
+  }, [])
+
+  const deletePromoCode = useCallback((code: string) => {
+    setPromoCodes((prev) => prev.filter((p) => p.code !== code))
+  }, [])
+
   const resetAllDemoData = useCallback(() => {
     const fresh = resetDemoData()
+    setProducts(fresh.products)
     setNotes(fresh.notes)
     setCommunityBlends(fresh.communityBlends)
     setOrders(fresh.orders)
     setPromoCodes(fresh.promoCodes)
+    setBottleSizes(fresh.bottleSizes)
+    setShippingOptions(fresh.shippingOptions)
+    setStorefront(fresh.storefront)
     window.dispatchEvent(new CustomEvent('fng:demo-reset'))
   }, [])
 
@@ -210,34 +405,90 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       products,
       notes,
       communityBlends,
+      visibleBlends,
       orders,
       promoCodes,
+      bottleSizes,
+      shippingOptions,
+      activeShippingOptions,
+      storefront,
+      addProduct,
+      updateProduct,
+      archiveProduct,
+      restoreProduct,
+      deleteProduct,
+      addNote,
       updateNote,
+      archiveNote,
+      restoreNote,
+      deleteNote,
+      updateBottleBasePrice,
+      addShippingOption,
+      updateShippingOption,
+      archiveShippingOption,
+      restoreShippingOption,
+      deleteShippingOption,
+      updateStorefront,
       addCommunityBlend,
       toggleLikeBlend,
       incrementBlendPurchases,
+      setBlendHidden,
+      setBlendFeatured,
+      deleteCommunityBlend,
       addOrder,
       updateOrderStatus,
       advanceOrderStatus,
       togglePromoActive,
       addPromoCode,
+      updatePromoCode,
+      archivePromoCode,
+      restorePromoCode,
+      deletePromoCode,
       resetAllDemoData,
     }),
     [
       products,
       notes,
       communityBlends,
+      visibleBlends,
       orders,
       promoCodes,
+      bottleSizes,
+      shippingOptions,
+      activeShippingOptions,
+      storefront,
+      addProduct,
+      updateProduct,
+      archiveProduct,
+      restoreProduct,
+      deleteProduct,
+      addNote,
       updateNote,
+      archiveNote,
+      restoreNote,
+      deleteNote,
+      updateBottleBasePrice,
+      addShippingOption,
+      updateShippingOption,
+      archiveShippingOption,
+      restoreShippingOption,
+      deleteShippingOption,
+      updateStorefront,
       addCommunityBlend,
       toggleLikeBlend,
       incrementBlendPurchases,
+      setBlendHidden,
+      setBlendFeatured,
+      deleteCommunityBlend,
       addOrder,
       updateOrderStatus,
       advanceOrderStatus,
       togglePromoActive,
       addPromoCode,
+      updatePromoCode,
+      archivePromoCode,
+      restorePromoCode,
+      deletePromoCode,
       resetAllDemoData,
     ],
   )

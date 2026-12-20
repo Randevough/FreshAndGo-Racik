@@ -131,7 +131,7 @@ export default function DemoAccountSwitcher() {
         </Link>
         {currentUser?.role === 'admin' && (
           <Link to="/admin" className="auth-dropdown-link" onClick={() => setOpen(false)}>
-            Buka Mini Admin Panel
+            Buka Admin
           </Link>
         )}
         {!currentUser ? (

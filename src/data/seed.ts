@@ -981,6 +981,10 @@ export const SEED_PROMO_CODES: PromoCode[] = [
     maxDiscount: 50000,
     appliesTo: 'all',
     active: true,
+    title: 'Diskon Racikan Pertama',
+    benefit: 'Hemat hingga Rp 50.000 untuk transaksi pertamamu di Atelier.',
+    featured: true,
+    showInBanner: true,
   },
   {
     code: 'BUNDLE2',
@@ -991,6 +995,10 @@ export const SEED_PROMO_CODES: PromoCode[] = [
     maxDiscount: 35000,
     appliesTo: 'all',
     active: true,
+    minBottles: 2,
+    title: 'Hemat Paket Duo',
+    benefit: 'Padukan dua aroma Signature atau Custom dalam satu pesanan.',
+    featured: true,
   },
   {
     code: 'WELCOME20K',
@@ -1011,6 +1019,9 @@ export const SEED_PROMO_CODES: PromoCode[] = [
     maxDiscount: 25000,
     appliesTo: 'shipping',
     active: true,
+    title: 'Bebas Ongkir Atelier',
+    benefit: 'Subsidi kirim hingga Rp 25.000 dengan kemasan pelindung khusus.',
+    featured: true,
   },
   {
     code: 'LABDAY25',

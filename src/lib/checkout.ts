@@ -1,4 +1,9 @@
 import { PRICING_CONFIG } from '../data/seed'
+import {
+  buildPromoCartContext,
+  calculatePromoApplication,
+  getPromoEligibility,
+} from './promos'
 import type {
   BlendComposition,
   PromoCode,
@@ -52,78 +57,18 @@ export function validatePromoCode(
   shippingCost = 0,
 ): PromoValidationResult {
   const code = rawCode.trim().toUpperCase()
-  if (!code) {
-    return { valid: false, promo: null, productDiscount: 0, shippingDiscount: 0, error: null }
-  }
+  const none = { valid: false, promo: null, productDiscount: 0, shippingDiscount: 0 }
+  if (!code) return { ...none, error: null }
 
   const promo = promoCodes.find((p) => p.code.toUpperCase() === code)
-  if (!promo) {
-    return {
-      valid: false,
-      promo: null,
-      productDiscount: 0,
-      shippingDiscount: 0,
-      error: `Kode promo "${code}" tidak ditemukan.`,
-    }
-  }
+  if (!promo) return { ...none, error: `Kode promo "${code}" tidak ditemukan.` }
 
-  if (!promo.active) {
-    return {
-      valid: false,
-      promo: null,
-      productDiscount: 0,
-      shippingDiscount: 0,
-      error: `Kode promo "${promo.code}" sedang tidak aktif.`,
-    }
-  }
+  const ctx = buildPromoCartContext(items)
+  const eligibility = getPromoEligibility(promo, ctx)
+  if (!eligibility.eligible) return { ...none, error: eligibility.reason }
 
-  const subtotal = calculateSubtotal(items)
-  const customSubtotal = calculateCustomSubtotal(items)
-
-  if (promo.appliesTo === 'custom') {
-    if (customSubtotal <= 0) {
-      return {
-        valid: false,
-        promo: null,
-        productDiscount: 0,
-        shippingDiscount: 0,
-        error: `Kode "${promo.code}" hanya berlaku untuk item Custom Scent Lab.`,
-      }
-    }
-    if (customSubtotal < promo.minSubtotal) {
-      return {
-        valid: false,
-        promo: null,
-        productDiscount: 0,
-        shippingDiscount: 0,
-        error: `Minimal subtotal Custom Scent Lab Rp ${promo.minSubtotal.toLocaleString('id-ID')} untuk kode "${promo.code}".`,
-      }
-    }
-    const rawDiscount =
-      promo.type === 'percent' ? Math.floor((customSubtotal * promo.value) / 100) : promo.value
-    const productDiscount = Math.min(rawDiscount, promo.maxDiscount, customSubtotal)
-    return { valid: true, promo, productDiscount, shippingDiscount: 0, error: null }
-  }
-
-  if (subtotal < promo.minSubtotal) {
-    return {
-      valid: false,
-      promo: null,
-      productDiscount: 0,
-      shippingDiscount: 0,
-      error: `Minimal belanja Rp ${promo.minSubtotal.toLocaleString('id-ID')} untuk kode "${promo.code}".`,
-    }
-  }
-
-  if (promo.appliesTo === 'shipping' || promo.type === 'shipping') {
-    const shippingDiscount = Math.min(shippingCost, promo.maxDiscount, promo.value)
-    return { valid: true, promo, productDiscount: 0, shippingDiscount, error: null }
-  }
-
-  const rawDiscount =
-    promo.type === 'percent' ? Math.floor((subtotal * promo.value) / 100) : promo.value
-  const productDiscount = Math.min(rawDiscount, promo.maxDiscount, subtotal)
-  return { valid: true, promo, productDiscount, shippingDiscount: 0, error: null }
+  const { productDiscount, shippingDiscount } = calculatePromoApplication(promo, ctx, shippingCost)
+  return { valid: true, promo, productDiscount, shippingDiscount, error: null }
 }
 
 /**

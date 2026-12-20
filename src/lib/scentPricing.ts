@@ -1,6 +1,7 @@
 import { PRICING_CONFIG } from '../data/seed'
 import type {
   BlendComposition,
+  BottleSizeConfig,
   BottleSizeMl,
   ConcentrationCode,
   NoteLayer,
@@ -89,10 +90,15 @@ export function calculateCustomPrice(params: {
   concentration: ConcentrationCode
   composition: BlendComposition
   notes: PerfumeNote[]
+  /** Live base bottle pricing from StoreData. Defaults to the seed config. */
+  bottleSizes?: BottleSizeConfig[]
 }): CustomPriceResult {
   const { bottleSizeMl, concentration, composition, notes } = params
+  const sizes = params.bottleSizes?.length ? params.bottleSizes : PRICING_CONFIG.bottleSizes
   const bottleCfg =
+    sizes.find((b) => b.sizeMl === bottleSizeMl) ??
     PRICING_CONFIG.bottleSizes.find((b) => b.sizeMl === bottleSizeMl) ??
+    sizes[1] ??
     PRICING_CONFIG.bottleSizes[1]
   const concCfg =
     PRICING_CONFIG.concentrations.find((c) => c.code === concentration) ??
