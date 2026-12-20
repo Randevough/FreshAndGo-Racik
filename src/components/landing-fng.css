@@ -496,6 +496,16 @@
   align-items: stretch;
 }
 
+@media (min-width: 961px) {
+  .fng-privileges-grid[data-count='1'] {
+    grid-template-columns: minmax(0, 420px);
+  }
+
+  .fng-privileges-grid[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .fng-privilege-card {
   height: 100%;
   display: flex;

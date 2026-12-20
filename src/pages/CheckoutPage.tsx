@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react/dist/csr/ArrowLeft'
 import { TagIcon as Tag } from '@phosphor-icons/react/dist/csr/Tag'
-import { PRICING_CONFIG, SHIPPING_OPTIONS } from '../data/seed'
+import { PRICING_CONFIG } from '../data/seed'
 import { calculateCheckoutTotals, calculateCreatorRewards } from '../lib/checkout'
+import { buildPromoCartContext, getLivePromos, getPromoEligibility } from '../lib/promos'
 import { formatRupiah } from '../lib/scentPricing'
 import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
@@ -18,14 +19,14 @@ import '../components/community/community.css'
 export default function CheckoutPage() {
   const { items, clearCart, appliedPromoCode: cartPromoCode, applyPromoCode } = useCart()
   const { currentUser, openAuthModal, adjustUserCredit } = useAuth()
-  const { promoCodes, addOrder, incrementBlendPurchases } = useStoreData()
+  const { promoCodes, activeShippingOptions, addOrder, incrementBlendPurchases } = useStoreData()
   const navigate = useNavigate()
 
   const [recipient, setRecipient] = useState(currentUser?.name ?? 'Rafi Fernanda')
   const [phone, setPhone] = useState('0812-3456-7890')
   const [address, setAddress] = useState('Jl. Kemang Raya No. 18, Jakarta Selatan')
   const [city, setCity] = useState('Jakarta Selatan')
-  const [shippingId, setShippingId] = useState(SHIPPING_OPTIONS[0].id)
+  const [shippingId, setShippingId] = useState('')
 
   const [promoInput, setPromoInput] = useState(cartPromoCode)
   const [appliedPromoCode, setAppliedPromoCode] = useState(cartPromoCode)
@@ -34,23 +35,27 @@ export default function CheckoutPage() {
   const [payModalOpen, setPayModalOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
+  // Live couriers from Admin. Null when every courier is off or archived.
   const selectedShipping =
-    SHIPPING_OPTIONS.find((s) => s.id === shippingId) ?? SHIPPING_OPTIONS[0]
+    activeShippingOptions.find((s) => s.id === shippingId) ?? activeShippingOptions[0] ?? null
+  const shippingCost = selectedShipping?.cost ?? 0
 
   const totals = useMemo(
     () =>
       calculateCheckoutTotals({
         items,
-        shippingCost: selectedShipping.cost,
+        shippingCost,
         promoCode: appliedPromoCode,
         promoCodes,
         useCreatorCredit,
         userCredit: currentUser?.creatorCredit ?? 0,
       }),
-    [items, selectedShipping.cost, appliedPromoCode, promoCodes, useCreatorCredit, currentUser],
+    [items, shippingCost, appliedPromoCode, promoCodes, useCreatorCredit, currentUser],
   )
 
-  const activePromos = useMemo(() => promoCodes.filter((p) => p.active), [promoCodes])
+  const activePromos = useMemo(() => getLivePromos(promoCodes), [promoCodes])
+  const cartContext = useMemo(() => buildPromoCartContext(items), [items])
+  const examplePromoCodes = activePromos.slice(0, 2).map((p) => p.code).join(', ')
 
   if (!currentUser) {
     return (
@@ -99,6 +104,10 @@ export default function CheckoutPage() {
   }
 
   const handleOpenPayment = () => {
+    if (!selectedShipping) {
+      setFormError('Belum ada kurir yang tersedia. Coba lagi nanti atau hubungi admin.')
+      return
+    }
     if (!recipient.trim() || !phone.trim() || !address.trim() || !city.trim()) {
       setFormError('Lengkapi seluruh data alamat pengiriman terlebih dahulu.')
       return
@@ -108,6 +117,7 @@ export default function CheckoutPage() {
   }
 
   const handlePaymentSuccess = (paymentMethod: PaymentMethod) => {
+    if (!selectedShipping) return
     const orderId = `FNG-${Date.now().toString().slice(-6)}`
     const order: Order = {
       orderId,
@@ -214,16 +224,16 @@ export default function CheckoutPage() {
           <div className="checkout-card">
             <h2>2. Pilih Kurir Pengiriman</h2>
             <div className="shipping-list" role="group" aria-label="Pilihan kurir">
-              {SHIPPING_OPTIONS.map((opt) => (
+              {activeShippingOptions.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   className="shipping-option"
-                  aria-pressed={shippingId === opt.id}
+                  aria-pressed={selectedShipping?.id === opt.id}
                   onClick={() => setShippingId(opt.id)}
                 >
                   <div className="shipping-option-main">
-                    <CourierBrandLogo courierId={opt.id} height={22} className="shipping-option-logo" />
+                    <CourierBrandLogo courierId={opt.id} name={opt.courier} height={22} className="shipping-option-logo" />
                     <div>
                       <strong>{opt.courier}</strong>
                       <small>Estimasi {opt.eta}</small>
@@ -233,6 +243,11 @@ export default function CheckoutPage() {
                 </button>
               ))}
             </div>
+            {activeShippingOptions.length === 0 && (
+              <p className="text-sm text-muted" role="status">
+                Belum ada kurir yang tersedia saat ini. Pembayaran dinonaktifkan sementara.
+              </p>
+            )}
           </div>
 
           <div className="checkout-card">
@@ -246,7 +261,7 @@ export default function CheckoutPage() {
                 <input
                   id="promo-code-input"
                   className="input"
-                  placeholder="Masukkan kode (mis. FRESH15, LABDAY25)"
+                  placeholder={examplePromoCodes ? `Masukkan kode (mis. ${examplePromoCodes})` : 'Masukkan kode promo'}
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                 />
@@ -280,7 +295,8 @@ export default function CheckoutPage() {
               {showPromoList && (
                 <div className="promo-helper-list">
                   {activePromos.map((p) => {
-                    const shortfall = Math.max(0, p.minSubtotal - totals.subtotal)
+                    const eligibility = getPromoEligibility(p, cartContext)
+                    const shortfall = eligibility.shortfall
                     const isApplied = totals.appliedPromo?.code === p.code
                     return (
                       <button
@@ -296,6 +312,9 @@ export default function CheckoutPage() {
                             <span className="promo-shortfall-hint">
                               Tambah {formatRupiah(shortfall)} lagi
                             </span>
+                          )}
+                          {eligibility.status === 'wrong-scope' && (
+                            <span className="promo-shortfall-hint">Khusus item Custom Scent Lab</span>
                           )}
                         </div>
                         <span
@@ -363,7 +382,7 @@ export default function CheckoutPage() {
               <strong>{formatRupiah(totals.subtotal)}</strong>
             </div>
             <div className="summary-line">
-              <span>Ongkir ({selectedShipping.courier})</span>
+              <span>Ongkir ({selectedShipping?.courier ?? 'belum dipilih'})</span>
               <strong>{formatRupiah(totals.shippingCost)}</strong>
             </div>
             {totals.promoDiscount > 0 && (
@@ -391,7 +410,12 @@ export default function CheckoutPage() {
             <strong>{formatRupiah(totals.grandTotal)}</strong>
           </div>
 
-          <Button type="button" onClick={handleOpenPayment} className="w-full">
+          <Button
+            type="button"
+            onClick={handleOpenPayment}
+            disabled={!selectedShipping}
+            className="w-full"
+          >
             Pilih Pembayaran &amp; Bayar
           </Button>
           <Link to="/cart" className="btn btn-ghost w-full">

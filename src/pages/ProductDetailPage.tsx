@@ -9,6 +9,7 @@ import { useStoreData } from '../store/storeData'
 import { useCart } from '../store/cart'
 import { formatMl, formatPrice, getVariantPrice, isPromoActive } from '../lib/pricing'
 import { useNow } from '../lib/useNow'
+import { getLivePromos } from '../lib/promos'
 import { ACCORD_COLORS } from '../data/products'
 import type { Product } from '../types'
 import '../components/product-detail/product-detail.css'
@@ -71,6 +72,10 @@ function computeOlfactiveProfile(product: Product): Array<{ label: string; score
 function ProductDetail({ product }: { product: Product }) {
   const now = useNow()
   const { addSignatureItem } = useCart()
+  const { promoCodes } = useStoreData()
+  const promoHintCodes = getLivePromos(promoCodes)
+    .slice(0, 2)
+    .map((p) => p.code)
   const [selectedId, setSelectedId] = useState(
     product.variants.find((v) => v.available)?.id ?? '',
   )
@@ -254,8 +259,19 @@ function ProductDetail({ product }: { product: Product }) {
 
           <p className="pdp-rule">
             Bisa digabung dengan item Custom Scent Lab dan Community Blend dalam satu Unified Cart.
-            Gunakan kode promo seperti <strong>FRESH15</strong> atau <strong>ONGKIRFREE</strong> saat
-            checkout.
+            {promoHintCodes.length > 0 && (
+              <>
+                {' '}
+                Gunakan kode promo seperti{' '}
+                {promoHintCodes.map((code, i) => (
+                  <span key={code}>
+                    {i > 0 && ' atau '}
+                    <strong>{code}</strong>
+                  </span>
+                ))}{' '}
+                saat checkout.
+              </>
+            )}
           </p>
         </div>
       </div>

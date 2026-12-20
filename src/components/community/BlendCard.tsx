@@ -6,6 +6,7 @@ import { HeartIcon as Heart } from '@phosphor-icons/react/dist/csr/Heart'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { SILK_EASE, SPRING_TACTILE_POP } from '../../lib/motion'
 import { calculateCustomPrice, formatConcentrationTag, formatRupiah } from '../../lib/scentPricing'
+import { useStoreData } from '../../store/storeData'
 import { Button } from '../ui'
 import type { CommunityBlend, PerfumeNote } from '../../types'
 
@@ -25,6 +26,7 @@ export default function BlendCard({
   onToggleLike,
   onQuickBuy,
 }: BlendCardProps) {
+  const { bottleSizes } = useStoreData()
   const [burstKey, setBurstKey] = useState(0)
 
   const topNote = notes.find((n) => n.id === blend.composition.top.noteId)
@@ -38,6 +40,7 @@ export default function BlendCard({
     concentration: blend.recommendedConcentration,
     composition: blend.composition,
     notes,
+    bottleSizes,
   })
 
   const handleLikeClick = () => {
@@ -85,6 +88,7 @@ export default function BlendCard({
               {blend.remixedFrom.creatorHandle}
             </span>
           )}
+          {blend.featured && <span className="fng-tag-outline">Pilihan Atelier</span>}
           {outOfStock && <span className="fng-tag-danger">Sebagian bibit habis</span>}
         </div>
       </div>

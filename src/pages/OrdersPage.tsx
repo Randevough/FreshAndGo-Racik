@@ -8,25 +8,20 @@ import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
 import { formatRupiah } from '../lib/scentPricing'
 import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
-import { ORDER_STATUS_FLOW, useStoreData } from '../store/storeData'
+import { useStoreData } from '../store/storeData'
+import { ORDER_STATUS_FLOW, getOrderStatusLabel, getOrderStatusTone } from '../lib/orderStatus'
 import { Button, EmptyState } from '../components/ui'
 import PublishBlendModal from '../components/scent-lab/PublishBlendModal'
-import type { CommunityBlend, Occasion, OrderStatus, ScentFamily, UnifiedCartItem } from '../types'
+import type { CommunityBlend, Occasion, ScentFamily, UnifiedCartItem } from '../types'
 import '../components/checkout/checkout.css'
 import '../components/scent-lab/scent-lab.css'
 import '../components/community/community.css'
 
 type ProfileTab = 'orders' | 'saved' | 'published'
 
-function getOrderStatusTone(status: OrderStatus): string {
-  if (status === 'Delivered') return 'is-success'
-  if (status === 'Shipped' || status === 'Quality Check') return 'is-info'
-  return ''
-}
-
 export default function OrdersPage() {
   const { currentUser, openAuthModal } = useAuth()
-  const { orders, communityBlends, notes, addCommunityBlend } = useStoreData()
+  const { orders, communityBlends, visibleBlends, notes, addCommunityBlend } = useStoreData()
   const { addCartItem } = useCart()
   const [tab, setTab] = useState<ProfileTab>('orders')
   const [toast, setToast] = useState<string | null>(null)
@@ -50,9 +45,9 @@ export default function OrdersPage() {
   const savedCommunityBlends = useMemo(() => {
     if (!currentUser) return []
     return currentUser.savedFormulaIds
-      .map((id) => communityBlends.find((b) => b.id === id))
+      .map((id) => visibleBlends.find((b) => b.id === id))
       .filter((b): b is NonNullable<typeof b> => Boolean(b))
-  }, [currentUser, communityBlends])
+  }, [currentUser, visibleBlends])
 
   const savedCustomFormulas = currentUser?.savedFormulas ?? []
 
@@ -238,7 +233,7 @@ export default function OrdersPage() {
                         <strong className="text-lg">{order.orderId}</strong>
                         <span className={`fng-status-badge ${getOrderStatusTone(order.status)}`}>
                           <span className="fng-status-dot" aria-hidden="true" />
-                          {order.status}
+                          {getOrderStatusLabel(order.status)}
                         </span>
                       </div>
                       <p className="text-xs text-muted mt-1">
@@ -252,7 +247,12 @@ export default function OrdersPage() {
                     </div>
                   </div>
 
-                  {/* 5-step Lab Tracking Stepper */}
+                  {/* 5-step Lab Tracking Stepper (hidden for cancelled orders) */}
+                  {order.status === 'Cancelled' ? (
+                    <p className="text-sm text-muted" role="status">
+                      Pesanan ini dibatalkan. Hubungi admin jika kamu perlu bantuan.
+                    </p>
+                  ) : (
                   <div className="order-stepper" aria-label="Progres pesanan Lab">
                     {ORDER_STATUS_FLOW.map((step, idx) => {
                       const cls =
@@ -264,11 +264,12 @@ export default function OrdersPage() {
                       return (
                         <div className={`order-step ${cls}`} key={step}>
                           <div className="order-step-bar" />
-                          <span>{step}</span>
+                          <span>{getOrderStatusLabel(step)}</span>
                         </div>
                       )
                     })}
                   </div>
+                  )}
 
                   {/* Item breakdown + Reorder */}
                   <div
@@ -468,6 +469,7 @@ export default function OrdersPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="editorial-eyebrow">{blend.occasion}</span>
+                      {blend.hidden && <span className="fng-editorial-pill ml-2">Disembunyikan admin</span>}
                       <h2 className="mt-1">{blend.name}</h2>
                       <p className="text-xs text-muted">
                         {blend.recommendedSize} ml / {blend.recommendedConcentration} /{' '}

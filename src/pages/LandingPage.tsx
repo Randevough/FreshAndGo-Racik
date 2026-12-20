@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
@@ -13,6 +13,16 @@ import { XIcon } from '@phosphor-icons/react/dist/csr/X'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/storeData'
 import { HERO_ATELIER_IMG } from '../lib/media'
+import {
+  buildPromoCartContext,
+  getFeaturedPromos,
+  getPromoBenefit,
+  getPromoEligibility,
+  getPromoFigure,
+  getPromoRequirement,
+  getPromoTag,
+  getPromoTitle,
+} from '../lib/promos'
 import { MASK_REVEAL, SILK_EASE } from '../lib/motion'
 import {
   calculateCustomPrice,
@@ -69,54 +79,11 @@ const OCCASION_CARDS = [
   },
 ] as const
 
-const ATELIER_PRIVILEGES = [
-  {
-    id: 'first-order',
-    tier: 'PRIVILEGE 01',
-    tag: 'Pembelian Pertama',
-    figure: '15%',
-    figureSub: 'Potongan langsung',
-    title: 'Diskon Racikan Pertama',
-    benefit: 'Hemat hingga Rp 50.000 untuk transaksi pertamamu di Atelier.',
-    requirement: 'Min. belanja Rp 150.000 (maks. Rp 50.000)',
-    minSubtotal: 150000,
-    minBottles: 1,
-    code: 'FRESH15',
-    primary: true,
-  },
-  {
-    id: 'bundle-duo',
-    tier: 'PRIVILEGE 02',
-    tag: 'Paket Bundle',
-    figure: 'Rp 35rb',
-    figureSub: 'Potongan duo',
-    title: 'Hemat Paket Duo',
-    benefit: 'Padukan dua aroma Signature atau Custom dalam satu pesanan.',
-    requirement: 'Min. 2 botol atau belanja Rp 250.000',
-    minSubtotal: 250000,
-    minBottles: 2,
-    code: 'BUNDLE2',
-    primary: false,
-  },
-  {
-    id: 'free-shipping',
-    tier: 'PRIVILEGE 03',
-    tag: 'Gratis Ongkir',
-    figure: 'Gratis',
-    figureSub: 'Ongkir seluruh RI',
-    title: 'Bebas Ongkir Atelier',
-    benefit: 'Subsidi kirim hingga Rp 25.000 dengan kemasan pelindung khusus.',
-    requirement: 'Min. belanja Rp 300.000 pengiriman reguler',
-    minSubtotal: 300000,
-    minBottles: 1,
-    code: 'ONGKIRFREE',
-    primary: false,
-  },
-] as const
-
 export default function LandingPage() {
-  const { products, communityBlends, notes } = useStoreData()
-  const { count, subtotal, appliedPromoCode, applyPromoCode } = useCart()
+  const { products, visibleBlends, notes, promoCodes, bottleSizes, storefront } = useStoreData()
+  const { items, count, appliedPromoCode, applyPromoCode } = useCart()
+  const privileges = useMemo(() => getFeaturedPromos(promoCodes, 3), [promoCodes])
+  const cartContext = useMemo(() => buildPromoCartContext(items), [items])
   const navigate = useNavigate()
   const [heroImgFailed, setHeroImgFailed] = useState(false)
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
@@ -124,15 +91,19 @@ export default function LandingPage() {
     null,
   )
 
-  const topBlends = [...communityBlends]
-    .sort((a, b) => b.purchaseCount * 2 + b.likes - (a.purchaseCount * 2 + a.likes))
+  const topBlends = [...visibleBlends]
+    .sort(
+      (a, b) =>
+        Number(!!b.featured) - Number(!!a.featured) ||
+        b.purchaseCount * 2 + b.likes - (a.purchaseCount * 2 + a.likes),
+    )
     .slice(0, 3)
 
   const spotlightBlend = topBlends[0]
   const featuredProducts = products.filter((p) => p.published).slice(0, 4)
   const featuredNotes = ['note-bergamot', 'note-espresso', 'note-sandalwood']
     .map((id) => getNoteById(notes, id))
-    .filter((n): n is NonNullable<typeof n> => Boolean(n))
+    .filter((n): n is NonNullable<typeof n> => !!n && !n.archived)
 
   const handleActivatePrivilege = (code: string) => {
     applyPromoCode(code)
@@ -428,6 +399,7 @@ export default function LandingPage() {
                 concentration: blend.recommendedConcentration,
                 composition: blend.composition,
                 notes,
+                bottleSizes,
               }).finalPrice
 
               return (
@@ -528,18 +500,16 @@ export default function LandingPage() {
       </section>
 
       {/* 7. Penawaran Atelier (Option A: Direct-Apply Privilege on Dark Closing Band) */}
+      {privileges.length > 0 && storefront.atelier.enabled && (
       <section className="section fng-privileges-band" aria-labelledby="privileges-title">
         <div className="wrap">
           <div className="section-head">
             <div>
               <span className="editorial-eyebrow fng-privileges-eyebrow block mb-1.5">
-                ATELIER PRIVILEGES
+                {storefront.atelier.eyebrow}
               </span>
-              <h2 id="privileges-title">Penawaran Atelier</h2>
-              <p>
-                Aktifkan hak istimewa langsung ke Cart dalam 1 klik. Potongan otomatis diterapkan
-                saat kamu menuju Checkout.
-              </p>
+              <h2 id="privileges-title">{storefront.atelier.title}</h2>
+              <p>{storefront.atelier.description}</p>
             </div>
           </div>
 
@@ -580,21 +550,32 @@ export default function LandingPage() {
             )}
           </AnimatePresence>
 
-          <div className="fng-privileges-grid">
-            {ATELIER_PRIVILEGES.map((item, idx) => {
+          <div className="fng-privileges-grid" data-count={privileges.length}>
+            {privileges.map((promo, idx) => {
+              const figure = getPromoFigure(promo)
+              const item = {
+                id: promo.code,
+                code: promo.code,
+                primary: idx === 0,
+                tier: `PRIVILEGE ${String(idx + 1).padStart(2, '0')}`,
+                tag: getPromoTag(promo),
+                figure: figure.figure,
+                figureSub: figure.sub,
+                title: getPromoTitle(promo),
+                benefit: getPromoBenefit(promo),
+                requirement: getPromoRequirement(promo),
+              }
               const isActive = appliedPromoCode === item.code
               const isCopied = copiedCode === item.code
-              const meetsCart =
-                count > 0 &&
-                (item.code === 'BUNDLE2'
-                  ? count >= item.minBottles || subtotal >= item.minSubtotal
-                  : subtotal >= item.minSubtotal)
-              const remaining = Math.max(0, item.minSubtotal - subtotal)
+              const eligibility = getPromoEligibility(promo, cartContext)
+              const meetsCart = count > 0 && eligibility.eligible
 
               const statusLine = meetsCart
                 ? 'Cart memenuhi syarat'
                 : count > 0
-                  ? `Tambah ${formatRupiah(remaining)} lagi untuk aktif`
+                  ? eligibility.status === 'wrong-scope'
+                    ? 'Berlaku untuk item Custom Scent Lab'
+                    : `Tambah ${formatRupiah(eligibility.shortfall)} lagi untuk aktif`
                   : item.requirement
 
               return (
@@ -673,6 +654,7 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      )}
     </div>
   )
 }

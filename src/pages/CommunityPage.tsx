@@ -54,7 +54,7 @@ const FAMILIES: ('Semua' | ScentFamily)[] = [
 ]
 
 export default function CommunityPage() {
-  const { communityBlends, notes, toggleLikeBlend } = useStoreData()
+  const { visibleBlends, notes, toggleLikeBlend } = useStoreData()
   const { currentUser, openAuthModal } = useAuth()
   const { addCartItem } = useCart()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -93,7 +93,7 @@ export default function CommunityPage() {
   const filteredBlends = useMemo(() => {
     const q = search.trim().toLowerCase()
 
-    let list = communityBlends.filter((blend) => {
+    let list = visibleBlends.filter((blend) => {
       if (activeTab === 'remix' && !blend.isRemix) return false
       if (activeTab === 'mine') {
         if (!currentUser || blend.creatorId !== currentUser.id) return false
@@ -121,8 +121,12 @@ export default function CommunityPage() {
       list = [...list].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     }
 
+    if (activeTab === 'all') {
+      list = [...list].sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+    }
+
     return list
-  }, [communityBlends, activeTab, currentUser, occasion, family, search, noteNameMap])
+  }, [visibleBlends, activeTab, currentUser, occasion, family, search, noteNameMap])
 
   const handleTabChange = (tab: CommunityTab) => {
     setActiveTab(tab)

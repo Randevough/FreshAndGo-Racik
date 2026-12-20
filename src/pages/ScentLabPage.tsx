@@ -114,7 +114,8 @@ const LAB_PRESETS: Record<
 }
 
 export default function ScentLabPage() {
-  const { notes, communityBlends, addCommunityBlend } = useStoreData()
+  const { notes, visibleBlends, bottleSizes, addCommunityBlend } = useStoreData()
+  const selectableNotes = useMemo(() => notes.filter((n) => !n.archived), [notes])
   const { currentUser, openAuthModal, saveCustomFormula } = useAuth()
   const { addCartItem } = useCart()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -124,9 +125,9 @@ export default function ScentLabPage() {
   const [noteQuery, setNoteQuery] = useState('')
   const [noteFamily, setNoteFamily] = useState<'all' | ScentFamily>('all')
   const [composition, setComposition] = useState<BlendComposition>(() => ({
-    top: { noteId: pickStarterNoteId(notes, 'top', 'note-bergamot'), pct: 30 },
-    middle: { noteId: pickStarterNoteId(notes, 'middle', 'note-green-tea'), pct: 40 },
-    base: { noteId: pickStarterNoteId(notes, 'base', 'note-cedarwood'), pct: 30 },
+    top: { noteId: pickStarterNoteId(selectableNotes, 'top', 'note-bergamot'), pct: 30 },
+    middle: { noteId: pickStarterNoteId(selectableNotes, 'middle', 'note-green-tea'), pct: 40 },
+    base: { noteId: pickStarterNoteId(selectableNotes, 'base', 'note-cedarwood'), pct: 30 },
   }))
   const [sizeMl, setSizeMl] = useState<BottleSizeMl>(50)
   const [concentration, setConcentration] = useState<ConcentrationCode>('EDP')
@@ -144,8 +145,8 @@ export default function ScentLabPage() {
   const [pendingAuthAction, setPendingAuthAction] = useState<'save' | 'publish' | null>(null)
 
   const remixSource: CommunityBlend | null = useMemo(
-    () => (remixSourceId ? communityBlends.find((b) => b.id === remixSourceId) ?? null : null),
-    [communityBlends, remixSourceId],
+    () => (remixSourceId ? visibleBlends.find((b) => b.id === remixSourceId) ?? null : null),
+    [visibleBlends, remixSourceId],
   )
 
   const addNoteParam = searchParams.get('addNote')
@@ -155,7 +156,7 @@ export default function ScentLabPage() {
 
   useEffect(() => {
     if (addNoteParam) {
-      const target = notes.find((n) => n.id === addNoteParam)
+      const target = selectableNotes.find((n) => n.id === addNoteParam)
       if (target) {
         if (!target.inStock) {
           setToast({
@@ -178,7 +179,7 @@ export default function ScentLabPage() {
     }
 
     if (remixParam) {
-      const source = communityBlends.find((b) => b.id === remixParam)
+      const source = visibleBlends.find((b) => b.id === remixParam)
       if (source) {
         setComposition({
           top: { ...source.composition.top },
@@ -235,15 +236,15 @@ export default function ScentLabPage() {
         })
       }
     }
-  }, [addNoteParam, remixParam, savedParam, presetParam, notes, communityBlends, currentUser])
+  }, [addNoteParam, remixParam, savedParam, presetParam, notes, selectableNotes, visibleBlends, currentUser])
 
   const notesByLayer = useMemo(() => {
     return {
-      top: notes.filter((n) => n.layer === 'top'),
-      middle: notes.filter((n) => n.layer === 'middle'),
-      base: notes.filter((n) => n.layer === 'base'),
+      top: selectableNotes.filter((n) => n.layer === 'top'),
+      middle: selectableNotes.filter((n) => n.layer === 'middle'),
+      base: selectableNotes.filter((n) => n.layer === 'base'),
     }
-  }, [notes])
+  }, [selectableNotes])
 
   const topNote = notes.find((n) => n.id === composition.top.noteId) ?? notesByLayer.top[0]
   const midNote = notes.find((n) => n.id === composition.middle.noteId) ?? notesByLayer.middle[0]
@@ -270,8 +271,9 @@ export default function ScentLabPage() {
         concentration,
         composition,
         notes,
+        bottleSizes,
       }),
-    [sizeMl, concentration, composition, notes],
+    [sizeMl, concentration, composition, notes, bottleSizes],
   )
 
   useEffect(() => {
@@ -498,10 +500,10 @@ export default function ScentLabPage() {
   const activePairingNotes = useMemo(() => {
     if (!activeSelectedNote?.bestPairings?.length) return []
     return activeSelectedNote.bestPairings
-      .map((id) => notes.find((n) => n.id === id))
+      .map((id) => selectableNotes.find((n) => n.id === id))
       .filter((n): n is PerfumeNote => Boolean(n))
       .slice(0, 3)
-  }, [activeSelectedNote, notes])
+  }, [activeSelectedNote, selectableNotes])
   const activeLayerFamilies = useMemo(
     () => Array.from(new Set(activeLayerNotes.map((n) => n.family))),
     [activeLayerNotes],
@@ -859,7 +861,7 @@ export default function ScentLabPage() {
             </div>
 
             <div className="choice-grid-3" role="group" aria-label="Pilih ukuran botol">
-              {PRICING_CONFIG.bottleSizes.map((b) => {
+              {bottleSizes.map((b) => {
                 const active = sizeMl === b.sizeMl
                 return (
                   <button

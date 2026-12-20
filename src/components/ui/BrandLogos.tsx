@@ -404,12 +404,27 @@ export function PaymentBrandLogo({
   }
 }
 
+/** Neutral mark for couriers Admin added that have no brand logo. */
+function GenericCourierLogo({ height = 20, className = '', name = '' }: LogoProps & { name?: string }) {
+  const initials = name.replace(/[^A-Za-z0-9 ]/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'KR'
+  return (
+    <svg height={height} viewBox="0 0 60 24" fill="none" role="img" aria-label={name || 'Kurir'} className={className}>
+      <rect x="1" y="2" width="58" height="20" rx="5" fill="#111210" />
+      <text x="30" y="16" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FAF9F6" fontFamily="Manrope, sans-serif">
+        {initials}
+      </text>
+    </svg>
+  )
+}
+
 export function CourierBrandLogo({
   courierId,
+  name,
   height = 22,
   className = '',
 }: {
   courierId: string
+  name?: string
   height?: number
   className?: string
 }) {
@@ -423,6 +438,6 @@ export function CourierBrandLogo({
     case 'gosend-inst':
       return <GoSendLogo height={height} className={className} />
     default:
-      return <JneLogo height={height} className={className} />
+      return <GenericCourierLogo height={height} className={className} name={name} />
   }
 }

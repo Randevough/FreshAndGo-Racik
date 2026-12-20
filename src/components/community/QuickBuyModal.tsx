@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ShoppingBagIcon as ShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
 import { PRICING_CONFIG } from '../../data/seed'
 import { calculateCustomPrice, formatRupiah } from '../../lib/scentPricing'
+import { useStoreData } from '../../store/storeData'
 import { Button } from '../ui'
 import ModalShell from '../ModalShell'
 import RollingPrice from '../RollingPrice'
@@ -31,6 +32,7 @@ export default function QuickBuyModal({
   onClose,
   onConfirm,
 }: QuickBuyModalProps) {
+  const { bottleSizes } = useStoreData()
   const [sizeMl, setSizeMl] = useState<BottleSizeMl>(50)
   const [concentration, setConcentration] = useState<ConcentrationCode>('EDP')
 
@@ -47,8 +49,9 @@ export default function QuickBuyModal({
       concentration,
       composition: blend.composition,
       notes,
+      bottleSizes,
     })
-  }, [blend, sizeMl, concentration, notes])
+  }, [blend, sizeMl, concentration, notes, bottleSizes])
 
   const topNote = blend ? notes.find((n) => n.id === blend.composition.top.noteId) : undefined
   const midNote = blend ? notes.find((n) => n.id === blend.composition.middle.noteId) : undefined
@@ -96,7 +99,7 @@ export default function QuickBuyModal({
           <div className="field">
             <label>Ukuran Botol</label>
             <div className="choice-grid-3">
-              {PRICING_CONFIG.bottleSizes.map((b) => (
+              {bottleSizes.map((b) => (
                 <button
                   key={b.sizeMl}
                   type="button"

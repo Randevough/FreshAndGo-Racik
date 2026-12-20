@@ -1,9 +1,13 @@
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react/dist/csr/ArrowLeft'
 import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { TrashIcon as Trash2 } from '@phosphor-icons/react/dist/csr/Trash'
 import { Button, EmptyState, QuantityControl } from '../components/ui'
 import { useCart } from '../store/cart'
+import { useStoreData } from '../store/storeData'
+import { getLivePromos } from '../lib/promos'
+import { validatePromoCode } from '../lib/checkout'
 import { useAuth } from '../store/auth'
 import { formatMl } from '../lib/pricing'
 import { formatRupiah } from '../lib/scentPricing'
@@ -21,13 +25,24 @@ export default function CartPage() {
     items,
     subtotal,
     storageError,
+    syncNotice,
+    dismissSyncNotice,
     appliedPromoCode,
     clearPromoCode,
     updateQuantity,
     removeItem,
   } = useCart()
   const { currentUser, openAuthModal } = useAuth()
+  const { promoCodes } = useStoreData()
   const navigate = useNavigate()
+  const liveCodes = useMemo(
+    () => getLivePromos(promoCodes).slice(0, 3).map((p) => p.code),
+    [promoCodes],
+  )
+  const promoCheck = useMemo(
+    () => (appliedPromoCode ? validatePromoCode(appliedPromoCode, promoCodes, items, 0) : null),
+    [appliedPromoCode, promoCodes, items],
+  )
 
   const handleCheckout = () => {
     if (!currentUser) {
@@ -52,6 +67,15 @@ export default function CartPage() {
       {storageError && (
         <p className="cart-notice" role="status">
           Browser tidak bisa menyimpan cart ke localStorage.
+        </p>
+      )}
+
+      {syncNotice && (
+        <p className="cart-notice" role="status">
+          {syncNotice}{' '}
+          <button type="button" className="text-link" onClick={dismissSyncNotice}>
+            Tutup
+          </button>
         </p>
       )}
 
@@ -164,8 +188,10 @@ export default function CartPage() {
             </dl>
             <p className="cart-fineprint mb-4">
               {appliedPromoCode
-                ? `Kode ${appliedPromoCode} otomatis diterapkan di halaman Checkout.`
-                : 'Kode promo (FRESH15, BUNDLE2, ONGKIRFREE) & Creator Credit bisa dipakai di halaman Checkout.'}
+                ? promoCheck?.error ?? `Kode ${appliedPromoCode} otomatis diterapkan di halaman Checkout.`
+                : liveCodes.length > 0
+                  ? `Kode promo (${liveCodes.join(', ')}) & Creator Credit bisa dipakai di halaman Checkout.`
+                  : 'Creator Credit bisa dipakai di halaman Checkout.'}
             </p>
             <Button onClick={handleCheckout} className="w-full">
               Lanjut ke Checkout <ArrowRight size={17} aria-hidden="true" />

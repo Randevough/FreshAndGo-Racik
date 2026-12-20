@@ -1,7 +1,9 @@
+import { useMemo } from 'react'
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
+import { getFreeShippingPromo } from '../../lib/promos'
+import { fillCopy, splitCopy } from '../../lib/storefront'
 import { formatRupiah } from '../../lib/scentPricing'
-
-const FREE_SHIPPING_THRESHOLD = 300_000
+import { useStoreData } from '../../store/storeData'
 
 export default function FreeShippingBar({
   subtotal,
@@ -10,9 +12,17 @@ export default function FreeShippingBar({
   subtotal: number
   compact?: boolean
 }) {
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal)
+  const { promoCodes, storefront } = useStoreData()
+  const promo = useMemo(() => getFreeShippingPromo(promoCodes), [promoCodes])
+  const copy = storefront.freeShipping
+
+  // No live free-shipping promo, or the bar is switched off in Admin: nothing to promise.
+  if (!promo || !copy.enabled) return null
+
+  const threshold = Math.max(1, promo.minSubtotal)
+  const remaining = Math.max(0, threshold - subtotal)
   const met = remaining === 0
-  const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100))
+  const pct = Math.min(100, Math.round((subtotal / threshold) * 100))
 
   return (
     <div
@@ -25,11 +35,16 @@ export default function FreeShippingBar({
           {met ? (
             <>
               <Check size={13} weight="bold" aria-hidden="true" />
-              <span>Gratis Ongkir aktif (ONGKIRFREE)</span>
+              <span>{fillCopy(copy.metCopy, { kode: promo.code, jumlah: formatRupiah(threshold) })}</span>
             </>
           ) : (
             <span>
-              Tambah <strong>{formatRupiah(remaining)}</strong> lagi untuk Gratis Ongkir
+              {splitCopy(copy.progressCopy, '{jumlah}').map((part, i, all) => (
+                <span key={i}>
+                  {fillCopy(part, { kode: promo.code })}
+                  {i < all.length - 1 && <strong>{formatRupiah(remaining)}</strong>}
+                </span>
+              ))}
             </span>
           )}
         </span>

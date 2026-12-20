@@ -9,6 +9,8 @@ import {
 } from 'react'
 import { calculateSubtotal } from '../lib/checkout'
 import { getVariantPrice } from '../lib/pricing'
+import { syncCartItems } from '../lib/cartSync'
+import { isPromoLive } from '../lib/promos'
 import {
   ensureSeedStorage,
   readStorage,
@@ -16,12 +18,16 @@ import {
   writeStorage,
 } from '../lib/storage'
 import type { Product, ProductVariant, UnifiedCartItem } from '../types'
+import { useStoreData } from './storeData'
 
 interface CartContextValue {
   items: UnifiedCartItem[]
   count: number
   subtotal: number
   storageError: boolean
+  /** Set when Admin changes removed items from the cart. */
+  syncNotice: string | null
+  dismissSyncNotice: () => void
   appliedPromoCode: string
   drawerOpen: boolean
   lastAddedItem: UnifiedCartItem | null
@@ -44,6 +50,7 @@ function validQuantity(q: number): boolean {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   ensureSeedStorage()
+  const { promoCodes, products, notes, bottleSizes, communityBlends } = useStoreData()
 
   const [items, setItems] = useState<UnifiedCartItem[]>(() => {
     const raw = readStorage<UnifiedCartItem[]>(STORAGE_KEYS.cart, [])
@@ -56,6 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [lastAddedItem, setLastAddedItem] = useState<UnifiedCartItem | null>(null)
   const [storageError, setStorageError] = useState(false)
+  const [syncNotice, setSyncNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const ok = writeStorage(STORAGE_KEYS.cart, items)
@@ -65,6 +73,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     writeStorage(STORAGE_KEYS.pendingPromo, appliedPromoCode)
   }, [appliedPromoCode])
+
+  // Admin edits to products, notes, base pricing or recipes must reach the cart.
+  useEffect(() => {
+    const result = syncCartItems(items, { products, notes, bottleSizes, blends: communityBlends })
+    if (!result.changed) return
+    setItems(result.items)
+    if (result.removed.length > 0) {
+      setSyncNotice(
+        `${result.removed.join(', ')} dihapus dari Cart karena sudah tidak tersedia. Harga item lain sudah diperbarui.`,
+      )
+    }
+  }, [items, products, notes, bottleSizes, communityBlends])
+
+  // A promo that Admin disabled, archived or deleted must not linger in the cart.
+  useEffect(() => {
+    if (!appliedPromoCode) return
+    const promo = promoCodes.find((p) => p.code.toUpperCase() === appliedPromoCode)
+    if (!promo || !isPromoLive(promo)) setAppliedPromoCode('')
+  }, [promoCodes, appliedPromoCode])
 
   useEffect(() => {
     const onReset = () => {
@@ -161,6 +188,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setAppliedPromoCode('')
   }, [])
 
+  const dismissSyncNotice = useCallback(() => setSyncNotice(null), [])
+
   const applyPromoCode = useCallback((code: string) => {
     setAppliedPromoCode(code.trim().toUpperCase())
   }, [])
@@ -181,6 +210,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count,
       subtotal,
       storageError,
+      syncNotice,
+      dismissSyncNotice,
       appliedPromoCode,
       drawerOpen,
       lastAddedItem,
@@ -199,6 +230,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count,
       subtotal,
       storageError,
+      syncNotice,
+      dismissSyncNotice,
       appliedPromoCode,
       drawerOpen,
       lastAddedItem,

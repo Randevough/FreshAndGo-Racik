@@ -1893,6 +1893,18 @@ a:focus-visible .arrow-motion.arrow-down-right,button:focus-visible .arrow-motio
   background: var(--color-danger);
 }
 
+/* Monochrome closed state (Dibatalkan): hollow dot, muted text */
+.fng-status-badge.is-muted {
+  background: var(--color-surface-linen);
+  border-color: var(--color-line);
+  color: var(--color-muted);
+}
+
+.fng-status-badge.is-muted .fng-status-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--color-muted);
+}
+
 /* Cart & Mini Cart Free Shipping Privilege Progress Bar */
 .fng-shipping-progress {
   display: grid;

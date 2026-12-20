@@ -33,7 +33,8 @@ const LAYER_CONTEXT: Record<'all' | NoteLayer, string> = {
 }
 
 export default function ScentpediaPage() {
-  const { notes, products } = useStoreData()
+  const { notes: allNotes, products } = useStoreData()
+  const notes = useMemo(() => allNotes.filter((n) => !n.archived), [allNotes])
   const [layer, setLayer] = useState<'all' | NoteLayer>('all')
   const [family, setFamily] = useState<'all' | ScentFamily>('all')
   const [query, setQuery] = useState('')

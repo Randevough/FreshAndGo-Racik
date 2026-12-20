@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { ArrowRightIcon as ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
@@ -9,6 +9,8 @@ import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 import { Link, NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { useCart } from '../../store/cart'
 import { useAuth } from '../../store/auth'
+import { useStoreData } from '../../store/storeData'
+import { getBannerPromo, getPromoBannerText } from '../../lib/promos'
 import { CONFIG } from '../../data/config'
 import { ROUTE_VARIANTS, SILK_EASE, SPRING_SILK_PILL, SPRING_TACTILE_POP } from '../../lib/motion'
 import BrandSeal from '../BrandSeal'
@@ -29,13 +31,22 @@ export default function SiteLayout() {
   const { count } = useCart()
   const { currentUser } = useAuth()
   const [menu, setMenu] = useState(false)
-  const [promoDismissed, setPromoDismissed] = useState(false)
+  const { promoCodes, storefront } = useStoreData()
+  const bannerPromo = useMemo(() => getBannerPromo(promoCodes), [promoCodes])
+  const announcementText = storefront.announcement.text.trim()
+  const announcementKey = `${bannerPromo?.code ?? ''}|${announcementText}`
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null)
+  const showAnnouncement =
+    storefront.announcement.enabled &&
+    (!!bannerPromo || !!announcementText) &&
+    dismissedKey !== announcementKey
   const [promoCopied, setPromoCopied] = useState(false)
   const { pathname, search } = useLocation()
   const outlet = useOutlet()
 
   const handleCopyPromo = () => {
-    navigator.clipboard?.writeText('FRESH15').catch(() => {})
+    if (!bannerPromo) return
+    navigator.clipboard?.writeText(bannerPromo.code).catch(() => {})
     setPromoCopied(true)
     window.setTimeout(() => setPromoCopied(false), 1800)
   }
@@ -79,7 +90,7 @@ export default function SiteLayout() {
       '/cart': 'Cart',
       '/checkout': 'Checkout',
       '/orders': 'Pesanan',
-      '/admin': 'Mini Admin',
+      '/admin': 'Admin',
     }
     const title = pathname.startsWith('/produk')
       ? 'Detail Signature'
@@ -92,33 +103,35 @@ export default function SiteLayout() {
       <a className="skip-link" href="#main">
         Lompat ke konten utama
       </a>
-      {!promoDismissed && (
+      {showAnnouncement && (
         <div className="fng-announcement-bar" role="region" aria-label="Penawaran spesial">
           <div className="wrap fng-announcement-inner">
             <span className="fng-announcement-text">
-              Diskon 15% untuk pembelian pertama (min. Rp 150.000) dengan kode
+              {announcementText || (bannerPromo ? getPromoBannerText(bannerPromo) : '')}
             </span>
-            <button
-              type="button"
-              className="fng-announcement-code"
-              onClick={handleCopyPromo}
-              aria-label="Salin kode promo FRESH15"
-            >
-              <span>FRESH15</span>
-              {promoCopied ? (
-                <>
-                  <Check size={12} weight="bold" aria-hidden="true" />
-                  <span>Tersalin</span>
-                </>
-              ) : (
-                <Copy size={12} aria-hidden="true" />
-              )}
-            </button>
+            {bannerPromo && (
+              <button
+                type="button"
+                className="fng-announcement-code"
+                onClick={handleCopyPromo}
+                aria-label={`Salin kode promo ${bannerPromo.code}`}
+              >
+                <span>{bannerPromo.code}</span>
+                {promoCopied ? (
+                  <>
+                    <Check size={12} weight="bold" aria-hidden="true" />
+                    <span>Tersalin</span>
+                  </>
+                ) : (
+                  <Copy size={12} aria-hidden="true" />
+                )}
+              </button>
+            )}
             <button
               type="button"
               className="fng-announcement-close"
               aria-label="Tutup banner promo"
-              onClick={() => setPromoDismissed(true)}
+              onClick={() => setDismissedKey(announcementKey)}
             >
               <X size={14} aria-hidden="true" />
             </button>
@@ -297,7 +310,7 @@ export default function SiteLayout() {
             <span>
               © {new Date().getFullYear()} {CONFIG.brand}
             </span>
-            <Link to="/admin">Mini Admin</Link>
+            <Link to="/admin">Admin</Link>
           </div>
         </div>
       </footer>
