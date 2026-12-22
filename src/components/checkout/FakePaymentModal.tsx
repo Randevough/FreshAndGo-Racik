@@ -6,7 +6,6 @@ import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
 import { CircleNotchIcon as CircleNotch } from '@phosphor-icons/react/dist/csr/CircleNotch'
 import { ClockIcon as Clock } from '@phosphor-icons/react/dist/csr/Clock'
 import { CopyIcon as Copy } from '@phosphor-icons/react/dist/csr/Copy'
-import { DeviceMobileIcon as DeviceMobile } from '@phosphor-icons/react/dist/csr/DeviceMobile'
 import { LockSimpleIcon as Lock } from '@phosphor-icons/react/dist/csr/LockSimple'
 import { QrCodeIcon as QrCode } from '@phosphor-icons/react/dist/csr/QrCode'
 import { WalletIcon as Wallet } from '@phosphor-icons/react/dist/csr/Wallet'
@@ -33,6 +32,9 @@ const VA_BANKS: Array<{ bank: BankBrand; number: string }> = [
 ]
 
 const EWALLETS: WalletBrand[] = ['GoPay', 'OVO', 'DANA', 'ShopeePay']
+const EWALLET_NUMBER = '085946522332'
+const EWALLET_DISPLAY_NUMBER = '0859-4652-2332'
+const EWALLET_ACCOUNT_NAME = 'Admin Fresh & Go'
 const QRIS_SUPPORTED: PaymentBrand[] = ['GoPay', 'OVO', 'DANA', 'ShopeePay', 'BCA']
 
 // Dense 25x25 realistic QRIS matrix (finder patterns, timing lines, alignment, data modules)
@@ -89,7 +91,6 @@ function DenseQrisMatrix() {
 interface FakePaymentModalProps {
   open: boolean
   amount: number
-  phone?: string
   onClose: () => void
   onPaySuccess: (method: PaymentMethod) => void
 }
@@ -103,7 +104,6 @@ function MethodIcon({ method }: { method: PaymentMethod }) {
 export default function FakePaymentModal({
   open,
   amount,
-  phone,
   onClose,
   onPaySuccess,
 }: FakePaymentModalProps) {
@@ -156,11 +156,10 @@ export default function FakePaymentModal({
   const activeVa = VA_BANKS.find((v) => v.bank === vaBank) ?? VA_BANKS[0]
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0')
   const secs = String(secondsLeft % 60).padStart(2, '0')
-  const displayPhone = phone?.trim() ? phone.trim() : '0812-3456-7890'
   const isBusy = stage !== 'idle'
 
-  const copyVa = () => {
-    navigator.clipboard?.writeText(activeVa.number.replace(/\s+/g, '')).catch(() => {})
+  const copyValue = (value: string) => {
+    navigator.clipboard?.writeText(value).catch(() => {})
     setCopied(true)
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
     copyTimerRef.current = window.setTimeout(() => {
@@ -412,7 +411,7 @@ export default function FakePaymentModal({
                       <button
                         type="button"
                         className={`va-copy-btn${copied ? ' is-copied' : ''}`}
-                        onClick={copyVa}
+                        onClick={() => copyValue(activeVa.number.replace(/\s+/g, ''))}
                       >
                         {copied ? (
                           <>
@@ -452,24 +451,45 @@ export default function FakePaymentModal({
                           className="pay-brand-pill"
                           aria-pressed={ewallet === item}
                           disabled={isBusy}
-                          onClick={() => setEwallet(item)}
+                          onClick={() => {
+                            setEwallet(item)
+                            setCopied(false)
+                          }}
                         >
                           <PaymentBrandLogo brand={item} height={16} />
                         </button>
                       ))}
                     </div>
-                    <div className="pay-phone-box">
-                      <span className="pay-phone-icon" aria-hidden="true">
-                        <DeviceMobile size={18} />
-                      </span>
-                      <div className="pay-phone-info">
-                        <span className="editorial-eyebrow">Nomor HP Terdaftar</span>
-                        <strong className="pay-phone-number tabular-nums">{displayPhone}</strong>
+                    <div className="va-box">
+                      <div className="va-number-group">
+                        <div className="va-bank-head">
+                          <PaymentBrandLogo brand={ewallet} height={14} />
+                          <span className="editorial-eyebrow">Nomor Tujuan</span>
+                        </div>
+                        <strong className="va-number tabular-nums">{EWALLET_DISPLAY_NUMBER}</strong>
+                        <span className="va-account-name">a.n. {EWALLET_ACCOUNT_NAME}</span>
                       </div>
-                      <PaymentBrandLogo brand={ewallet} height={16} />
+                      <button
+                        type="button"
+                        className={`va-copy-btn${copied ? ' is-copied' : ''}`}
+                        onClick={() => copyValue(EWALLET_NUMBER)}
+                      >
+                        {copied ? (
+                          <>
+                            <Check size={14} weight="bold" aria-hidden="true" />
+                            <span>Tersalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={14} aria-hidden="true" />
+                            <span>Salin</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                     <p className="pay-panel-caption">
-                      Notifikasi bayar dikirim ke aplikasi <strong>{ewallet}</strong>.
+                      Transfer tepat <strong>{formatRupiah(amount)}</strong> ke{' '}
+                      <strong>{ewallet}</strong> a.n. {EWALLET_ACCOUNT_NAME}.
                     </p>
                   </m.div>
                 )}

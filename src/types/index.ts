@@ -233,6 +233,8 @@ export interface UnifiedCartItem {
   creatorHandle?: string
 }
 
+export type OrderReceivedBy = 'customer' | 'admin'
+
 export interface Order {
   orderId: string
   userId: string
@@ -252,6 +254,10 @@ export interface Order {
   creatorCreditUsed: number
   shippingCost: number
   grandTotal: number
+  /** ISO timestamp recorded when the order is confirmed received / marked Delivered. */
+  receivedAt?: string
+  /** Who marked the order as received/completed. */
+  receivedBy?: OrderReceivedBy
 }
 
 // Signature Collection (existing ready-to-wear catalog, converted to retail ml)

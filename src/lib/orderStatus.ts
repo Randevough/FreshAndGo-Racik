@@ -35,6 +35,11 @@ export function isOrderClosed(status: OrderStatus): boolean {
   return status === 'Delivered' || status === 'Cancelled'
 }
 
+/** Customer can confirm receipt only once the order has been shipped. */
+export function canCustomerConfirmReceived(status: OrderStatus): boolean {
+  return status === 'Shipped'
+}
+
 /** Next step in the happy path, or null when the order is closed. */
 export function getNextOrderStatus(status: OrderStatus): OrderStatus | null {
   const idx = ORDER_STATUS_FLOW.indexOf(status)

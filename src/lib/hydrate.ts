@@ -170,13 +170,24 @@ export function hydratePromoCodes(stored: unknown): PromoCode[] {
 /** Orders are historical snapshots: keep every well-formed record untouched. */
 export function hydrateOrders(stored: unknown, fallback: Order[]): Order[] {
   if (!Array.isArray(stored)) return structuredClone(fallback)
-  return stored.filter(
-    (o): o is Order =>
-      isRecord(o) &&
-      typeof o.orderId === 'string' &&
-      typeof o.status === 'string' &&
-      Array.isArray(o.items),
-  )
+  return stored
+    .filter(
+      (o): o is Order =>
+        isRecord(o) &&
+        typeof o.orderId === 'string' &&
+        typeof o.status === 'string' &&
+        Array.isArray(o.items),
+    )
+    .map((order) => {
+      const next: Order = { ...order }
+      if (next.receivedAt !== undefined && (typeof next.receivedAt !== 'string' || !Number.isFinite(Date.parse(next.receivedAt)))) {
+        delete next.receivedAt
+      }
+      if (next.receivedBy !== undefined && next.receivedBy !== 'customer' && next.receivedBy !== 'admin') {
+        delete next.receivedBy
+      }
+      return next
+    })
 }
 
 export function hydrateProducts(stored: unknown): Product[] {

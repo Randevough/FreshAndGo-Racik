@@ -1064,6 +1064,47 @@ export const SHIPPING_OPTIONS: ShippingOption[] = [
 
 export const SEED_ORDERS: Order[] = [
   {
+    orderId: 'FNG-20261218-002',
+    userId: 'user-customer',
+    createdAt: '2026-12-18T09:45:00Z',
+    status: 'Shipped',
+    paymentMethod: 'Virtual Account',
+    shippingOption: {
+      id: 'jnt-exp',
+      courier: 'J&T Express',
+      cost: 18000,
+    },
+    shippingAddress: {
+      recipient: 'Rafi Fernanda',
+      phone: '0812-3456-7890',
+      address: 'Jl. M. Kahfi II No. 18, Jagakarsa',
+      city: 'Jakarta Selatan',
+    },
+    items: [
+      {
+        cartItemId: 'ci-seed-02',
+        type: 'custom',
+        name: 'Amber Dusk Reserve',
+        labelSubtitle: 'Evening Blend',
+        sizeMl: 50,
+        concentration: 'EDP',
+        composition: {
+          top: { noteId: 'note-bergamot', name: 'Calabrian Bergamot', pct: 30 },
+          middle: { noteId: 'note-vanilla', name: 'Madagascar Vanilla', pct: 40 },
+          base: { noteId: 'note-oud', name: 'Smoky Agarwood Oud', pct: 30 },
+        },
+        unitPrice: 247500,
+        quantity: 1,
+      },
+    ],
+    subtotal: 247500,
+    promoCode: null,
+    promoDiscount: 0,
+    creatorCreditUsed: 10000,
+    shippingCost: 18000,
+    grandTotal: 255500,
+  },
+  {
     orderId: 'FNG-20261214-001',
     userId: 'user-customer',
     createdAt: '2026-12-14T13:20:00Z',

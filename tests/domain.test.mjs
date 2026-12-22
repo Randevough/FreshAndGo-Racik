@@ -63,6 +63,7 @@ const {
   validatePromoInput,
   ORDER_STATUS_OPTIONS,
   ORDER_STATUS_FLOW,
+  canCustomerConfirmReceived,
   getNextOrderStatus,
   getOrderStatusLabel,
   isOrderClosed,
@@ -935,4 +936,29 @@ test('JSON import rejects invalid files with a clear reason and applies nothing'
   const emptied = validateSnapshot({ app: SNAPSHOT_APP, version: 1, data: { shippingOptions: [], promoCodes: [] } })
   assert.equal(emptied.ok, true)
   assert.deepEqual(emptied.data.shippingOptions, [])
+})
+
+test('customer receipt confirmation is allowed only when order is Shipped', () => {
+  assert.equal(canCustomerConfirmReceived('Paid'), false)
+  assert.equal(canCustomerConfirmReceived('Mixing in Lab'), false)
+  assert.equal(canCustomerConfirmReceived('Quality Check'), false)
+  assert.equal(canCustomerConfirmReceived('Shipped'), true)
+  assert.equal(canCustomerConfirmReceived('Delivered'), false)
+  assert.equal(canCustomerConfirmReceived('Cancelled'), false)
+})
+
+test('hydrateOrders preserves valid receipt proof fields and strips invalid values', () => {
+  const validIso = '2026-12-22T11:30:00.000Z'
+  const hydrated = hydrateOrders(
+    [
+      { orderId: 'FNG-OK', status: 'Delivered', items: [], receivedAt: validIso, receivedBy: 'customer' },
+      { orderId: 'FNG-BAD', status: 'Delivered', items: [], receivedAt: 'not-a-date', receivedBy: 'courier' },
+    ],
+    [],
+  )
+  assert.equal(hydrated.length, 2)
+  assert.equal(hydrated[0].receivedAt, validIso)
+  assert.equal(hydrated[0].receivedBy, 'customer')
+  assert.equal('receivedAt' in hydrated[1], false)
+  assert.equal('receivedBy' in hydrated[1], false)
 })

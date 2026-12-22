@@ -428,7 +428,6 @@ export default function CheckoutPage() {
       <FakePaymentModal
         open={payModalOpen}
         amount={totals.grandTotal}
-        phone={phone}
         onClose={() => setPayModalOpen(false)}
         onPaySuccess={handlePaymentSuccess}
       />

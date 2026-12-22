@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { pickFilter } from '../../../lib/adminQueue'
 import { ArrowRightIcon } from '@phosphor-icons/react/dist/csr/ArrowRight'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight'
+import { ReceiptIcon } from '@phosphor-icons/react/dist/csr/Receipt'
 import {
   ORDER_STATUS_OPTIONS,
   getNextOrderStatus,
@@ -11,6 +12,7 @@ import {
 import { formatConcentrationTag, formatRupiah } from '../../../lib/scentPricing'
 import { useStoreData } from '../../../store/storeData'
 import type { Order, OrderStatus } from '../../../types'
+import ReceiptModal, { formatReceivedProof } from '../../checkout/ReceiptModal'
 import { Button } from '../../ui'
 import AdminDrawer from '../AdminDrawer'
 import { useAdminToast } from '../AdminToast'
@@ -25,11 +27,20 @@ function formatDate(iso: string): string {
     : iso
 }
 
-function OrderDrawer({ order, onClose }: { order: Order; onClose: () => void }) {
+function OrderDrawer({
+  order,
+  onClose,
+  onOpenReceipt,
+}: {
+  order: Order
+  onClose: () => void
+  onOpenReceipt: () => void
+}) {
   const { updateOrderStatus, advanceOrderStatus } = useStoreData()
   const { notify } = useAdminToast()
   const next = getNextOrderStatus(order.status)
   const bottleCount = order.items.reduce((s, i) => s + i.quantity, 0)
+  const receivedProof = formatReceivedProof(order)
 
   const change = (status: OrderStatus) => {
     updateOrderStatus(order.orderId, status)
@@ -46,9 +57,14 @@ function OrderDrawer({ order, onClose }: { order: Order; onClose: () => void }) 
       description={`${formatDate(order.createdAt)} / ${order.paymentMethod}`}
       onClose={onClose}
       footer={
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Tutup
-        </Button>
+        <>
+          <Button type="button" variant="secondary" onClick={onOpenReceipt}>
+            <ReceiptIcon size={15} aria-hidden="true" /> Lihat Struk
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Tutup
+          </Button>
+        </>
       }
     >
       <div className="admin-form">
@@ -106,6 +122,12 @@ function OrderDrawer({ order, onClose }: { order: Order; onClose: () => void }) 
               <dt>Kurir</dt>
               <dd>{order.shippingOption.courier}</dd>
             </div>
+            {receivedProof && (
+              <div>
+                <dt>Penerimaan</dt>
+                <dd>{receivedProof}</dd>
+              </div>
+            )}
           </dl>
         </section>
 
@@ -160,12 +182,13 @@ function OrderDrawer({ order, onClose }: { order: Order; onClose: () => void }) 
 }
 
 export default function OrdersModule({ initialFilter }: { initialFilter?: string }) {
-  const { orders } = useStoreData()
+  const { orders, notes } = useStoreData()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StatusFilter>(() =>
     pickFilter<StatusFilter>(initialFilter, ['all', ...ORDER_STATUS_OPTIONS], 'all'),
   )
   const [openId, setOpenId] = useState<string | null>(null)
+  const [receiptOpen, setReceiptOpen] = useState(false)
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: orders.length }
@@ -251,7 +274,23 @@ export default function OrdersModule({ initialFilter }: { initialFilter?: string
         )}
       </div>
 
-      {open && <OrderDrawer key={open.orderId} order={open} onClose={() => setOpenId(null)} />}
+      {open && (
+        <OrderDrawer
+          key={open.orderId}
+          order={open}
+          onClose={() => {
+            setReceiptOpen(false)
+            setOpenId(null)
+          }}
+          onOpenReceipt={() => setReceiptOpen(true)}
+        />
+      )}
+
+      <ReceiptModal
+        order={receiptOpen ? open : null}
+        notes={notes}
+        onClose={() => setReceiptOpen(false)}
+      />
     </div>
   )
 }

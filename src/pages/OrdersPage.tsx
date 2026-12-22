@@ -2,17 +2,27 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowsClockwiseIcon as ReorderIcon } from '@phosphor-icons/react/dist/csr/ArrowsClockwise'
+import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle'
 import { FlaskIcon as Flask } from '@phosphor-icons/react/dist/csr/Flask'
+import { PackageIcon } from '@phosphor-icons/react/dist/csr/Package'
+import { ReceiptIcon } from '@phosphor-icons/react/dist/csr/Receipt'
 import { ShareNetworkIcon as ShareIcon } from '@phosphor-icons/react/dist/csr/ShareNetwork'
 import { SILK_EASE, SPRING_SILK_PILL } from '../lib/motion'
-import { formatRupiah } from '../lib/scentPricing'
+import { formatConcentrationTag, formatRupiah } from '../lib/scentPricing'
 import { useAuth } from '../store/auth'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/storeData'
-import { ORDER_STATUS_FLOW, getOrderStatusLabel, getOrderStatusTone } from '../lib/orderStatus'
+import {
+  ORDER_STATUS_FLOW,
+  canCustomerConfirmReceived,
+  getOrderStatusLabel,
+  getOrderStatusTone,
+} from '../lib/orderStatus'
 import { Button, EmptyState } from '../components/ui'
+import ModalShell from '../components/ModalShell'
+import ReceiptModal, { formatReceivedProof } from '../components/checkout/ReceiptModal'
 import PublishBlendModal from '../components/scent-lab/PublishBlendModal'
-import type { CommunityBlend, Occasion, ScentFamily, UnifiedCartItem } from '../types'
+import type { CommunityBlend, Occasion, Order, ScentFamily, UnifiedCartItem } from '../types'
 import '../components/checkout/checkout.css'
 import '../components/scent-lab/scent-lab.css'
 import '../components/community/community.css'
@@ -21,11 +31,24 @@ type ProfileTab = 'orders' | 'saved' | 'published'
 
 export default function OrdersPage() {
   const { currentUser, openAuthModal } = useAuth()
-  const { orders, communityBlends, visibleBlends, notes, addCommunityBlend } = useStoreData()
+  const {
+    orders,
+    communityBlends,
+    visibleBlends,
+    notes,
+    addCommunityBlend,
+    confirmOrderReceived,
+  } = useStoreData()
   const { addCartItem } = useCart()
   const [tab, setTab] = useState<ProfileTab>('orders')
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{
+    message: string
+    linkTo?: string
+    linkLabel?: string
+  } | null>(null)
   const [shareItem, setShareItem] = useState<UnifiedCartItem | null>(null)
+  const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
+  const [confirmOrderId, setConfirmOrderId] = useState<string | null>(null)
 
   const myOrders = useMemo(
     () =>
@@ -74,7 +97,19 @@ export default function OrdersPage() {
   const handleReorderItem = (item: UnifiedCartItem) => {
     const { cartItemId: _ignore, ...rest } = item
     addCartItem({ ...rest, quantity: 1 })
-    setToast(`"${item.name}" (${item.sizeMl} ml ${item.concentration}) ditambahkan lagi ke Cart.`)
+    setToast({
+      message: `"${item.name}" (${item.sizeMl} ml ${item.concentration}) ditambahkan lagi ke Cart.`,
+      linkTo: '/cart',
+      linkLabel: 'Lihat Cart',
+    })
+  }
+
+  const handleConfirmReceived = (order: Order) => {
+    confirmOrderReceived(order.orderId)
+    setConfirmOrderId(null)
+    setToast({
+      message: `Pesanan ${order.orderId} dikonfirmasi sudah diterima.`,
+    })
   }
 
   const handleConfirmShareToCommunity = ({
@@ -120,10 +155,20 @@ export default function OrdersPage() {
 
     addCommunityBlend(newBlend)
     setShareItem(null)
-    setToast(`"${newBlend.name}" berhasil dibagikan ke Community Vault.`)
+    setToast({
+      message: `"${newBlend.name}" berhasil dibagikan ke Community Vault.`,
+      linkTo: '/community?tab=newest',
+      linkLabel: 'Lihat Community',
+    })
   }
 
   const totalSavedCount = savedCustomFormulas.length + savedCommunityBlends.length
+  const receiptOrder = receiptOrderId
+    ? (myOrders.find((o) => o.orderId === receiptOrderId) ?? null)
+    : null
+  const confirmOrder = confirmOrderId
+    ? (myOrders.find((o) => o.orderId === confirmOrderId) ?? null)
+    : null
 
   return (
     <section className="wrap page-section grid gap-6">
@@ -155,14 +200,13 @@ export default function OrdersPage() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: SILK_EASE }}
           >
-            <span>{toast}</span>
+            <span>{toast.message}</span>
             <div className="flex items-center gap-3">
-              <Link
-                to={toast.includes('Community Vault') ? '/community?tab=newest' : '/cart'}
-                className="text-link"
-              >
-                {toast.includes('Community Vault') ? 'Lihat Community' : 'Lihat Cart'}
-              </Link>
+              {toast.linkTo && toast.linkLabel && (
+                <Link to={toast.linkTo} className="text-link">
+                  {toast.linkLabel}
+                </Link>
+              )}
               <button
                 type="button"
                 className="btn btn-ghost"
@@ -374,6 +418,40 @@ export default function OrdersPage() {
                       <span>Creator Credit: -{formatRupiah(order.creatorCreditUsed)}</span>
                     )}
                   </div>
+
+                  <div className="order-card-actions">
+                    <div>
+                      {(() => {
+                        const proof = formatReceivedProof(order)
+                        if (!proof) return null
+                        return (
+                          <span className="order-received-note">
+                            <CheckCircleIcon size={16} weight="fill" aria-hidden="true" />
+                            {proof}
+                          </span>
+                        )
+                      })()}
+                    </div>
+                    <div className="order-card-buttons">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        style={{ minHeight: 38, padding: '6px 13px' }}
+                        onClick={() => setReceiptOrderId(order.orderId)}
+                      >
+                        <ReceiptIcon size={15} aria-hidden="true" /> Lihat Struk
+                      </Button>
+                      {canCustomerConfirmReceived(order.status) && (
+                        <Button
+                          type="button"
+                          style={{ minHeight: 38, padding: '6px 14px' }}
+                          onClick={() => setConfirmOrderId(order.orderId)}
+                        >
+                          <PackageIcon size={15} aria-hidden="true" /> Barang Sudah Diterima
+                        </Button>
+                      )}
+                    </div>
+                  </div>
                 </article>
               )
             })
@@ -519,6 +597,64 @@ export default function OrdersPage() {
           onConfirm={handleConfirmShareToCommunity}
         />
       )}
+
+      <ReceiptModal
+        order={receiptOrder}
+        notes={notes}
+        onClose={() => setReceiptOrderId(null)}
+      />
+
+      <ModalShell
+        open={Boolean(confirmOrder)}
+        onClose={() => setConfirmOrderId(null)}
+        titleId="confirm-receive-title"
+        title="Konfirmasi Barang Diterima"
+        subtitle={confirmOrder ? `Pesanan ${confirmOrder.orderId}` : undefined}
+        closeLabel="Tutup konfirmasi"
+        footer={
+          confirmOrder ? (
+            <div className="confirm-receive-actions">
+              <Button type="button" variant="secondary" onClick={() => setConfirmOrderId(null)}>
+                Batal
+              </Button>
+              <Button type="button" onClick={() => handleConfirmReceived(confirmOrder)}>
+                Ya, Sudah Diterima
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {confirmOrder && (
+          <div className="confirm-receive-copy">
+            <p style={{ margin: 0 }}>
+              Pastikan paket sudah sampai dan diterima dalam kondisi baik. Setelah dikonfirmasi,
+              status pesanan berubah menjadi <strong>Selesai</strong> dan tercatat di struk sebagai
+              bukti penerimaan.
+            </p>
+            <div className="confirm-receive-summary">
+              <ul className="confirm-receive-items" aria-label="Produk dalam pesanan">
+                {confirmOrder.items.map((item) => (
+                  <li className="confirm-receive-item" key={item.cartItemId}>
+                    <div className="min-w-0">
+                      <strong>{item.name}</strong>
+                      <span>
+                        {item.sizeMl} ml · {formatConcentrationTag(item.concentration)}
+                      </span>
+                    </div>
+                    <span className="confirm-receive-qty tabular-nums">× {item.quantity}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="confirm-receive-meta">
+                <strong className="tabular-nums">{formatRupiah(confirmOrder.grandTotal)}</strong>
+                <span>
+                  {confirmOrder.shippingOption.courier} · {confirmOrder.shippingAddress.recipient}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </ModalShell>
     </section>
   )
 }

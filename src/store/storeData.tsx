@@ -107,6 +107,7 @@ interface StoreDataContextValue {
   addOrder: (order: Order) => void
   updateOrderStatus: (orderId: string, status: OrderStatus) => void
   advanceOrderStatus: (orderId: string) => void
+  confirmOrderReceived: (orderId: string) => void
 
   togglePromoActive: (code: string) => void
   addPromoCode: (promo: PromoCode) => { ok: boolean; error?: string }
@@ -327,7 +328,19 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
 
   const updateOrderStatus = useCallback((orderId: string, status: OrderStatus) => {
     setOrders((prev) =>
-      prev.map((order) => (order.orderId === orderId ? { ...order, status } : order)),
+      prev.map((order) => {
+        if (order.orderId !== orderId) return order
+        if (status === 'Delivered') {
+          return {
+            ...order,
+            status,
+            receivedAt: order.receivedAt ?? new Date().toISOString(),
+            receivedBy: order.receivedBy ?? 'admin',
+          }
+        }
+        const { receivedAt: _at, receivedBy: _by, ...rest } = order
+        return { ...rest, status }
+      }),
     )
   }, [])
 
@@ -336,7 +349,30 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       prev.map((order) => {
         if (order.orderId !== orderId) return order
         const next = getNextOrderStatus(order.status)
-        return next ? { ...order, status: next } : order
+        if (!next) return order
+        if (next === 'Delivered') {
+          return {
+            ...order,
+            status: next,
+            receivedAt: order.receivedAt ?? new Date().toISOString(),
+            receivedBy: order.receivedBy ?? 'admin',
+          }
+        }
+        return { ...order, status: next }
+      }),
+    )
+  }, [])
+
+  const confirmOrderReceived = useCallback((orderId: string) => {
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.orderId !== orderId || order.status !== 'Shipped') return order
+        return {
+          ...order,
+          status: 'Delivered',
+          receivedAt: new Date().toISOString(),
+          receivedBy: 'customer',
+        }
       }),
     )
   }, [])
@@ -460,6 +496,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       addOrder,
       updateOrderStatus,
       advanceOrderStatus,
+      confirmOrderReceived,
       togglePromoActive,
       addPromoCode,
       updatePromoCode,
@@ -507,6 +544,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       addOrder,
       updateOrderStatus,
       advanceOrderStatus,
+      confirmOrderReceived,
       togglePromoActive,
       addPromoCode,
       updatePromoCode,
